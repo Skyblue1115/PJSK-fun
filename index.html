@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PJSK.fun</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="version" id="version"></div>
+  <!-- decorative background: curved rhythm-game lanes (drawn by drawLanes() in app.js) -->
+  <svg class="bg-lanes" id="bgLanes" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="laneFill" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#140f3a" stop-opacity=".55" />
+        <stop offset="1" stop-color="#05040f" stop-opacity=".75" />
+      </linearGradient>
+    </defs>
+    <path id="laneEdgeL" d="M14,0 C28,30 28,62 0,100" fill="none" />
+    <path class="lane-area" id="laneArea" />
+    <g id="laneDividers"></g>
+    <path class="lane-edge" id="laneEdgeLeft" />
+    <path class="lane-edge" id="laneEdgeRight" />
+    <path class="lane-judge" id="laneJudge" />
+  </svg>
+  <div class="server-gone" id="serverGone" data-i18n="serverGone" hidden></div>
+  <div class="viz viz-l" id="vizL" hidden aria-hidden="true"></div>
+  <div class="viz viz-r" id="vizR" hidden aria-hidden="true"></div>
+  <div class="fav-toast" id="favToast" role="status" hidden></div>
+  <main class="card" id="game">
+    <header class="topbar">
+      <div class="logo-wrap">
+        <h1 class="logo">PJSK.<span>fun</span></h1>
+        <div class="tag-wrap" id="tagWrap">
+          <button class="mode-tag" id="modeTag" type="button"></button>
+          <!-- unit picker: drops down on hover (or tap) in modes that can be played per unit -->
+          <div class="unit-pop"><div class="groups unit-row" id="unitRow"></div></div>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="vol-wrap">
+          <button class="icon-btn lang vol-btn" id="volBtn" data-i18n-title="volume">
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+              <path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/>
+              <path class="vol-waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <path class="vol-x" d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <div class="vol-pop"><input type="range" id="volRange" min="0" max="100" step="1" aria-label="Volume" /></div>
+        </div>
+        <button class="icon-btn lang" id="langBtn" data-i18n-title="langTitle">EN</button>
+        <div class="pill">
+          <button class="new-game" id="newGameBtn" data-i18n-title="newGame">
+            <svg viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35Z"/></svg>
+            <span data-i18n="newGame">New Game</span>
+          </button>
+          <button class="stats-btn" id="modeBtn" data-i18n-title="gameMode">
+            <img class="mode-ic" src="assets/icons/gamepad.png" alt="" />
+          </button>
+          <button class="stats-btn" id="statsBtn" data-i18n-title="stats">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M4 20h16v-2H4v2Zm1-4h2V9H5v7Zm4 0h2V4H9v12Zm4 0h2v-6h-2v6Zm4 0h2V7h-2v9Z"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <section class="life" id="life" hidden>
+      <svg class="life-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.3C.9 8.2 3 4.5 6.6 4.5c2.1 0 3.6 1.2 4.4 2.6.8-1.4 2.3-2.6 4.4-2.6 3.6 0 5.7 3.7 4.2 7.2C19.5 16.4 12 21 12 21Z"/></svg>
+      <div class="life-main">
+        <div class="life-head">
+          <span class="life-label">LIFE</span>
+          <span class="life-delta" id="lifeDelta"></span>
+          <span class="life-round" id="lifeRound"></span>
+          <span class="life-num" id="lifeNum">1000</span>
+        </div>
+        <div class="life-track"><div class="life-fill" id="lifeFill"></div></div>
+      </div>
+    </section>
+
+    <section class="timebar-wrap classic">
+      <div class="timebar-labels"><span>0s</span><span id="tbMax">13s</span></div>
+      <div class="timebar" id="timebar" data-i18n-title="timebar">
+        <div class="tb-unlocked" id="tbUnlocked"></div>
+        <div class="tb-progress" id="tbProgress"></div>
+        <div id="tbTicks"></div>
+      </div>
+    </section>
+
+    <section class="player classic">
+      <button class="play-btn" id="playBtn" aria-label="Play">
+        <svg class="ic-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+        <svg class="ic-stop" viewBox="0 0 24 24"><path fill="currentColor" d="M7 7h10v10H7z"/></svg>
+        <span class="spinner"></span>
+      </button>
+      <p class="hint" id="hint"></p>
+    </section>
+
+    <section class="guess-row classic">
+      <div class="search-box">
+        <input id="searchInput" type="text" data-i18n-ph="search" autocomplete="off" />
+      </div>
+      <button class="skip-btn" id="skipBtn"><span data-i18n="skip">Skip</span> <small id="skipAmt"></small></button>
+    </section>
+
+    <ol class="attempts classic" id="attempts"></ol>
+
+    <!-- Fuse: 30s clock, pick the playing song out of 4 -->
+    <section class="life fuse-clock" id="fuseClock" hidden>
+      <svg class="life-heart" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 2.2a7.8 7.8 0 1 1 0 15.6 7.8 7.8 0 0 1 0-15.6Zm-1 2.8v5.6l4.6 2.8 1-1.7-3.6-2.2V7h-2Z"/></svg>
+      <div class="life-main">
+        <div class="life-head">
+          <span class="life-label">TIME</span>
+          <span class="life-delta" id="fuseDelta"></span>
+          <span class="life-round" id="fuseScore"></span>
+          <span class="life-num" id="fuseTime">30.0</span>
+        </div>
+        <div class="life-track"><div class="life-fill" id="fuseFill"></div></div>
+      </div>
+    </section>
+    <section class="fuse" id="fuseView" hidden>
+      <div class="fuse-stage">
+        <div class="fuse-count" id="fuseCount" hidden></div>
+        <div class="fuse-choices" id="fuseChoices"></div>
+      </div>
+      <p class="hint" id="fuseLast"></p>
+    </section>
+
+    <!-- Radio: plays whole songs back to back -->
+    <section class="radio" id="radioView" hidden>
+      <div class="radio-jacket fav-wrap" id="radioJacketWrap">
+        <img id="radioJacket" alt="" />
+        <button class="fav-heart" id="radioFav" type="button" data-i18n-title="favToggle"></button>
+      </div>
+      <h2 class="radio-title" id="radioTitle"></h2>
+      <p class="res-group" id="radioGroup"></p>
+      <p class="res-dates" id="radioDates"></p>
+      <div class="radio-seek-wrap">
+        <div class="seek" id="radioSeek"><div class="seek-knob" id="radioKnob"></div></div>
+        <div class="seek-times"><span id="radioCur">0:00</span><span id="radioDur">0:00</span></div>
+      </div>
+      <div class="radio-controls">
+        <div class="radio-left">
+        <button class="icon-btn round fav-pick-btn" id="radioFavPick" data-i18n-title="favPick">
+          <svg viewBox="0.3 -0.8 24 24" aria-hidden="true"><path d="M12 20.3l-1.3-1.2C6 14.9 3 12.2 3 8.8 3 6.1 5.1 4 7.8 4c1.5 0 3 .7 4.2 1.9C13.2 4.7 14.7 4 16.2 4 18.9 4 21 6.1 21 8.8c0 3.4-3 6.1-7.7 10.3L12 20.3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        </button>
+        <button class="icon-btn round" id="radioPick" data-i18n-title="radioPick">
+          <svg viewBox="0 0 24 24"><path fill="currentColor" d="M10 4a6 6 0 1 0 3.7 10.7l4.8 4.8 1.4-1.4-4.8-4.8A6 6 0 0 0 10 4Zm0 2a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z"/></svg>
+        </button>
+        </div>
+        <button class="play-btn radio-play" id="radioPlay" aria-label="Play">
+          <svg class="ic-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5v14l11-7z"/></svg>
+          <svg class="ic-stop" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+          <span class="spinner"></span>
+        </button>
+        <div class="radio-right">
+          <button class="icon-btn round" id="radioNext" data-i18n-title="radioNext">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 5l9 7-9 7V5Zm10 0h3v14h-3V5Z"/></svg>
+          </button>
+          <button class="icon-btn round repeat-btn" id="radioRepeat" data-i18n-title="radioRepeat" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><text x="12" y="14.6" text-anchor="middle" font-size="7.5" font-weight="800" fill="currentColor">1</text></svg>
+          </button>
+        </div>
+      </div>
+      <p class="hint" id="radioHint"></p>
+    </section>
+  </main>
+
+  <!-- Search panel -->
+  <div class="overlay" id="searchOverlay" hidden>
+    <div class="panel search-panel">
+      <div class="sp-top">
+        <input id="spInput" type="text" data-i18n-ph="songName" autocomplete="off" />
+        <button class="icon-btn sq sp-x" id="spClose" data-i18n-title="close"></button>
+      </div>
+      <div class="groups" id="groupFilters"></div>
+      <div class="sp-tools">
+        <select id="sortKey" class="sort-select">
+          <option value="name" data-i18n="sortName">Name</option>
+          <option value="id" data-i18n="sortId">Song ID</option>
+          <option value="master" data-i18n="sortMaster">MASTER level</option>
+          <option value="date" data-i18n="sortDate">Added to game</option>
+          <option value="orig" data-i18n="sortOrig">Original release</option>
+        </select>
+        <button class="icon-btn tool" id="sortDir"></button>
+        <div class="view-toggle">
+          <button class="icon-btn tool" id="viewList" data-view="list" data-i18n-title="viewList">
+            <svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="4" width="18" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="18" height="7" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+          <button class="icon-btn tool" id="viewGrid" data-view="grid" data-i18n-title="viewGrid">
+            <svg viewBox="0 0 24 24" width="20" height="20"><rect x="3" y="3" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="3" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="3" y="13" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><rect x="13" y="13" width="8" height="8" rx="1" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+      </div>
+      <ul class="results" id="results"></ul>
+    </div>
+  </div>
+
+  <!-- Result -->
+  <div class="overlay" id="resultOverlay" hidden>
+    <div class="panel result-panel">
+      <p class="res-status" id="resStatus"></p>
+      <div class="res-songs" id="resSongs"></div>
+      <p class="res-life" id="resLife" hidden></p>
+      <button class="next-btn" id="nextBtn" data-i18n-title="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l6 6-6 6M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Game mode -->
+  <div class="overlay" id="modeOverlay" hidden>
+    <div class="panel mode-panel">
+      <button class="icon-btn sq close-x" data-close="modeOverlay">&times;</button>
+      <h2 data-i18n="gameMode">Game mode</h2>
+      <div class="mode-cards" id="modeCards">
+        <button class="mode-card" data-mode="endless">
+          <b><em data-i18n="modeEndless">Endless</em> <i class="hd-badge">Heardle</i></b>
+          <span data-i18n="modeEndlessDesc"></span>
+        </button>
+        <button class="mode-card" data-mode="survival">
+          <b><em data-i18n="modeSurvival">Survival</em> <i class="hd-badge">Heardle</i></b>
+          <span data-i18n="modeSurvivalDesc"></span>
+        </button>
+        <button class="mode-card" data-mode="double">
+          <b><em data-i18n="modeDouble">Double</em> <i class="hd-badge">Heardle</i></b>
+          <span data-i18n="modeDoubleDesc"></span>
+        </button>
+        <div class="mode-row">
+          <button class="mode-card" data-mode="fuse">
+            <b data-i18n="modeFuse">Fuse</b>
+            <span data-i18n="modeFuseDesc"></span>
+          </button>
+          <button class="mode-card" data-mode="fusehard">
+            <b data-i18n="modeFuseHard">Fuse (Hard)</b>
+            <span data-i18n="modeFuseHardDesc"></span>
+          </button>
+        </div>
+        <button class="mode-card" data-mode="radio">
+          <b data-i18n="modeRadio">Radio</b>
+          <span data-i18n="modeRadioDesc"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="overlay" id="statsOverlay" hidden>
+    <div class="panel stats-panel">
+      <button class="icon-btn sq close-x" data-close="statsOverlay">&times;</button>
+      <h2 data-i18n="stats">Stats</h2>
+      <div class="stat-nums" id="statNums"></div>
+      <div class="dist" id="dist"></div>
+      <!-- other modes: one compact row each, title on the left -->
+      <div class="stat-line"><h3 data-i18n="modeSurvival">Survival</h3><div class="stat-nums" id="survNums"></div></div>
+      <div class="stat-line"><h3 data-i18n="modeDouble">Double</h3><div class="stat-nums" id="dblNums"></div></div>
+      <div class="stat-line"><h3 data-i18n="modeFuse">Fuse</h3><div class="stat-nums" id="fuseNums"></div></div>
+      <div class="stat-line"><h3 data-i18n="modeRadio">Radio</h3><div class="stat-nums" id="radioNums"></div></div>
+      <button class="link-btn" id="resetStats" data-i18n="resetStats">Reset stats</button>
+    </div>
+  </div>
+
+  <script src="app.js" type="module"></script>
+</body>
+</html>

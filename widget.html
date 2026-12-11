@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" class="widget">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PJSK.fun</title>
+</head>
+<body>
+  <!-- The desktop widget (widget.pyw). The game itself is index.html + app.js, loaded below as-is,
+       so the widget always matches the browser version; this page only adds the frame around it.
+       Every file gets a fresh ?v= so the widget's browser cache never keeps an old version. -->
+  <script type="module">
+    const v = "?v=" + Date.now();
+    const css = (href) => new Promise((ok) => {
+      const l = Object.assign(document.createElement("link"), { rel: "stylesheet", href: href + v, onload: ok, onerror: ok });
+      document.head.appendChild(l);
+    });
+    await Promise.all([css("style.css"), css("widget.css")]);
+    const html = await (await fetch("index.html", { cache: "no-store" })).text();
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    doc.querySelectorAll("script").forEach((s) => s.remove());
+    document.body.innerHTML = doc.body.innerHTML;
+    await import("./app.js" + v);
+    await import("./widget.js" + v);
+  </script>
+</body>
+</html>

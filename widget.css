@@ -1,0 +1,186 @@
+/* Desktop widget (widget.html): only the game card, on a transparent window.
+   --m: room left and right of the card (side bars, or just the card's shadow); --pad: above and below. */
+html.widget, html.widget body { background: transparent !important; overflow: hidden; }
+html.widget body {
+  margin: 0; display: block; min-height: 0;
+  padding: var(--pad, 14px) var(--m, 14px) !important;
+  width: max-content;
+}
+/* solid white, no shadow: around the card the window is see-through, and anything partly
+   transparent would show up darkened there */
+html.widget .card { width: var(--cw, 620px); max-width: none; margin: 0; box-shadow: none; background: #fff; container: card / inline-size; }
+html.widget .bg-lanes, html.widget .viz, html.widget .version { display: none !important; }
+
+/* nothing on the card gets text-selected while dragging the widget around */
+html.widget .card { -webkit-user-select: none; user-select: none; }
+html.widget .card input, html.widget .overlay input { -webkit-user-select: text; user-select: text; }
+
+/* popups: the dark cover sits on the card; the panel is as tall as it needs to be and may hang
+   below the card (the widget grows to fit it, see fit() in widget.js), so popups never scroll */
+html.widget .overlay {
+  position: absolute; left: var(--m, 14px); top: var(--pad, 14px); right: auto; bottom: auto;
+  width: var(--cw, 620px); height: var(--chh, 500px); overflow: visible;
+  border-radius: 24px; padding: 16px 12px;
+}
+html.widget .results { max-height: 340px; }                 /* was a share of the window's height, */
+html.widget .res-songs.fuse-list { max-height: 300px; }     /* which grows with the popup itself */
+
+/* stretching the widget (edge handles): narrower uses the browser version's narrow-screen layout,
+   measured on the card instead of the screen */
+@container card (max-width: 480px) {
+  .new-game span { display: none; }
+  .new-game { padding: 6px 9px; }
+  .topbar { flex-wrap: wrap; row-gap: 10px; }
+  .logo-wrap { flex: none; }
+  .controls { margin-left: auto; }
+  .topbar { position: relative; }
+  .tag-wrap { position: static; }
+  .unit-pop { left: 0; right: 0; width: auto; max-width: none; top: var(--pop-top, 100%); }
+  .tag-wrap::after { top: var(--pop-top, 100%); }
+  .unit-pop .unit-row { justify-content: center; }
+  .mode-card span { white-space: normal; }
+  #radioNums b { font-size: 1rem; }
+  .life-head:has(.life-delta.up) :is(.life-label, .life-round) { display: none; } /* Fuse's red DIFFICULTY label takes their place (2s) */
+  .life-delta.up { font-size: .75rem; letter-spacing: 0; }
+  /* Fuse: title and unit go under the picture instead of beside it */
+  .fuse-choice { flex-direction: column; justify-content: flex-start; text-align: center; gap: 6px; padding: 8px 6px; }
+  .fc-meta { align-items: center; width: 100%; }
+  html.widget .fuse-choice img { width: max(calc(88px - 34px * max(var(--sq), 0)), min(calc(88px - 34px * var(--sq)), 34cqw)); }
+}
+@container card (max-width: 340px) {
+  .logo { font-size: 1.05rem; }
+  .new-game { padding: 6px 8px; font-size: .8rem; }
+}
+/* ...and shorter packs things tighter, taller spreads them out. --sq goes from -1 (roomy)
+   through 0 (normal) to 1 (tightest); widget.js picks it so the card fits the chosen height */
+html.widget .card { --sq: 0; padding-top: calc(16px - 6px * var(--sq)); padding-bottom: calc(18px - 8px * var(--sq)); }
+html.widget .radio { margin-top: calc(14px - 8px * var(--sq)); }
+/* pictures grow with spare height only until they reach the card's sides; after that the extra
+   height stays empty at the bottom (max(): shrinking for a short card is never limited by this) */
+html.widget .radio-jacket {
+  width: max(calc(220px * (1 - .55 * max(var(--sq), 0))), min(calc(220px * (1 - .55 * var(--sq))), 100%));
+}
+html.widget .radio-title { margin-top: calc(12px - 6px * var(--sq)); }
+html.widget .player { margin-block: calc(14px - 8px * var(--sq)) calc(12px - 6px * var(--sq)); }
+html.widget .player .play-btn { width: calc(88px - 26px * var(--sq)); height: calc(88px - 26px * var(--sq)); }
+html.widget .attempts { gap: calc(6px - 3px * var(--sq)); margin-top: calc(12px - 6px * var(--sq)); }
+html.widget .attempts li { height: calc(34px - 8px * var(--sq)); }
+/* the Fuse 3-2-1 countdown always fits: the stage stays tall enough for the number at its
+   biggest, and the number grows by itself instead of the whole white cover (which would stick
+   out of the card, where the widget is cut off) */
+html.widget .fuse-stage { min-height: max(calc(236px - 90px * var(--sq)), 150px); }
+html.widget .fuse-count { overflow: hidden; line-height: 1; }
+html.widget .fuse-count.pop { animation: w-count-pop 1s ease-out; }
+@keyframes w-count-pop { from { font-size: 7rem; opacity: .3; } 30% { font-size: 5rem; opacity: 1; } }
+html.widget .fuse-choice { min-height: calc(108px - 40px * var(--sq)); }
+html.widget .fuse-choice img {
+  width: max(calc(88px - 34px * max(var(--sq), 0)), min(calc(88px - 34px * var(--sq)), 18cqw));
+  height: auto; aspect-ratio: 1;
+}
+
+/* side bars: grow outward from the card's edges (widget.js) */
+.wbars { position: fixed; pointer-events: none; overflow: hidden; contain: strict; }
+.wbars.left { transform: scaleX(-1); }
+.wbars i {
+  position: absolute; border-radius: 999px; will-change: transform;
+  background: linear-gradient(90deg, #c6b6ff, #a2dcff); /* card -> outside (opaque, see .card above) */
+}
+
+/* right-click menu */
+.w-menu {
+  position: fixed; z-index: 200; min-width: 210px; padding: 6px;
+  background: #fff; border: 2px solid var(--line); border-radius: 14px;
+  box-shadow: 0 10px 28px rgba(30, 39, 86, .28); font-size: .85rem; color: var(--ink);
+}
+.w-menu .w-ver { padding: 6px 10px 8px; font-weight: 800; color: #2a2f5c; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.w-menu .w-ver span { background: linear-gradient(90deg, var(--blue), #8a6cf0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.w-menu .w-ver small { font-weight: 700; color: var(--muted); margin-left: 4px; }
+.w-menu button {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border-radius: 9px;
+  text-align: left; font-weight: 600;
+}
+.w-menu button:hover { background: var(--lp-soft); color: #6a4fd8; }
+.w-menu .w-check {
+  width: 16px; height: 16px; border-radius: 5px; border: 2px solid #b9b3e6; flex: none; display: grid; place-items: center;
+}
+.w-menu button.on .w-check { background: linear-gradient(135deg, var(--blue), #8a6cf0); border-color: transparent; }
+.w-menu button.on .w-check::after { content: ""; width: 7px; height: 4px; border: 2px solid #fff; border-top: 0; border-right: 0; transform: translateY(-1px) rotate(-45deg); }
+.w-menu .w-ic { width: 16px; height: 16px; flex: none; display: grid; place-items: center; color: #8a6cf0; }
+.w-menu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 2px; }
+.w-menu .w-close:hover { background: #ffe9ee; color: #e0456a; }
+
+/* resize: a purple box around the card with a handle on each corner */
+.w-rz { position: absolute; inset: -5px; z-index: 150; border: 2.5px solid #8a6cf0; border-radius: 28px; pointer-events: none;
+  box-shadow: 0 0 0 4px rgba(138, 108, 240, .18); }
+.w-rz i {
+  position: absolute; width: 18px; height: 18px; border-radius: 50%; background: #8a6cf0; border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(70, 40, 160, .45); pointer-events: auto;
+}
+.w-rz .tl { left: -9px; top: -9px; cursor: nwse-resize; }
+.w-rz .br { right: -9px; bottom: -9px; cursor: nwse-resize; }
+.w-rz .tr { right: -9px; top: -9px; cursor: nesw-resize; }
+.w-rz .bl { left: -9px; bottom: -9px; cursor: nesw-resize; }
+/* edge handles stretch the card instead of scaling it */
+.w-rz i.l, .w-rz i.r { top: calc(50% - 16px); width: 12px; height: 32px; border-radius: 6px; cursor: ew-resize; }
+.w-rz i.t, .w-rz i.b { left: calc(50% - 16px); width: 32px; height: 12px; border-radius: 6px; cursor: ns-resize; }
+.w-rz .l { left: -7px; } .w-rz .r { right: -7px; } .w-rz .t { top: -7px; } .w-rz .b { bottom: -7px; }
+
+/* "now favorited" notice: at the top of the card (outside it the widget is cut off) */
+html.widget .fav-toast { position: absolute; top: calc(var(--pad, 14px) + 10px); left: calc(var(--m, 14px) + var(--cw, 620px) / 2); }
+/* five Radio buttons on a narrow card: smaller and closer together (same as narrow screens) */
+@container card (max-width: 380px) {
+  .radio-controls { gap: 8px; }
+  .radio-left, .radio-right { gap: 6px; }
+  .radio-controls .icon-btn.round { width: 38px; height: 38px; }
+  .play-btn.radio-play { width: 60px; height: 60px; }
+}
+
+/* ---------- Glass skin (right-click menu) ----------
+   The window is cut down to the card's edge, the text, controls and pictures (see glassShapes in
+   widget.js): the rest is see-through, and the card's middle is a separate half see-through white
+   window behind it (set_backdrop in widget.pyw). The edge is a blue-green that slowly shifts.
+   Text shows letter by letter, with nothing behind it (textMask in widget.js). */
+html.widget.glass .card { background: #fff; isolation: isolate; }
+/* the edge: a big blue-green wheel turning behind a white middle (the browser's compositor turns it,
+   without redrawing); only its outer 3px (GLASS_EDGE) is in the window's shape */
+.glass-edge { display: none; }
+html.widget.glass .glass-edge {
+  display: block; position: absolute; inset: 0; z-index: -1; border-radius: inherit; overflow: hidden; pointer-events: none;
+}
+html.widget.glass .glass-edge::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 150vmax; height: 150vmax; margin: -75vmax 0 0 -75vmax;
+  background: conic-gradient(#3aa8ff, #34e0c6, #62d8ff, #2fd39b, #3aa8ff);
+  will-change: transform; animation: glass-shift 8s linear infinite;
+}
+html.widget.glass .glass-edge::after { content: ""; position: absolute; inset: 3px; border-radius: 21px; background: #fff; }
+@keyframes glass-shift { to { transform: rotate(360deg); } }
+
+/* ---------- CD jacket (right-click menu) ----------
+   The square jacket gets a white margin, then the whole thing is cut round, so most of the picture
+   still shows. It turns while the song plays; drag it to turn it yourself, or flick it (widget.js). */
+html.cd .fav-wrap { background: transparent; border: 0; box-shadow: none; border-radius: 50%; }
+html.cd .fav-wrap > img {
+  /* pinned inside the frame (a margin could slip out of the end screen's frame and push the disc off centre) */
+  position: absolute; left: 4%; top: 4%; width: 92%; height: 92%; margin: 0; /* 4%: CD_INSET in widget.js */
+  box-sizing: border-box; padding: 2.875%; /* the white margin: 1/32 of the disc (2.875% = 92% / 32) */
+  background: #fff; border-radius: 0; clip-path: circle(50%); cursor: grab; touch-action: none;
+  /* turned by the browser's compositor: no redrawing (widget.js takes over while it's dragged) */
+  will-change: transform; --cd-a: 0deg; animation: cd-spin 8s linear infinite paused;
+}
+html.cd .card:has(#radioPlay.playing) .radio-jacket > img,
+html.cd .res-song:has(.res-play.playing) .res-jacket > img { animation-play-state: running; }
+@keyframes cd-spin { from { transform: rotate(var(--cd-a)); } to { transform: rotate(calc(var(--cd-a) + 360deg)); } }
+html.cd .fav-wrap > img:active { cursor: grabbing; }
+/* the rim (doesn't turn with the picture) */
+html.cd .fav-wrap::before {
+  content: ""; position: absolute; inset: 4%; z-index: 1; border-radius: 50%; pointer-events: none;
+  box-shadow: inset 0 0 0 3px var(--lb), 0 6px 18px rgba(59, 108, 240, .28);
+}
+/* the hole in the middle (in Glass it's really see-through: CD_HOLE in widget.js) */
+html.cd .fav-wrap::after {
+  content: ""; position: absolute; left: 50%; top: 50%; z-index: 1; width: 12%; height: 12%; transform: translate(-50%, -50%);
+  border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px var(--lb), 0 0 0 4px rgba(255, 255, 255, .5); pointer-events: none;
+}
+html.cd .radio-jacket.empty::before, html.cd .radio-jacket.empty::after { display: none; }
+/* the heart sits on the rim (top right), so the pointer reaches it without leaving the disc */
+html.cd .fav-heart { z-index: 2; top: calc(17.5% - 17px); right: calc(17.5% - 17px); }
