@@ -1928,7 +1928,7 @@ function startViz() {
 
 /* ---------- version ---------- */
 // major . features & game modes . bug fixes & patches
-const VERSION = "1.15.5";
+const VERSION = "1.15.6";
 // 1.3.0  English UI text and song titles refined
 // 1.3.1  Radio: song picker closes with an X
 // 1.3.2  Song picker closes with an X in every mode
@@ -1973,6 +1973,7 @@ const VERSION = "1.15.5";
 // 1.15.4 Widget: in Glass the progress bar's knob is filled in, not just an outline
 // 1.15.5 The end screen no longer closes on a click outside it (that left the game stuck); in the widget,
 //        New Game / another mode after a finished Survival round doesn't ask first
+// 1.15.6 scripts/download.py (start.bat, widget.bat) also downloads missing jackets, not just songs
 
 /* ---------- boot ---------- */
 async function init() {
