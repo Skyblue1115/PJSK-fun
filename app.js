@@ -1707,8 +1707,10 @@ function bind() {
     if (radio.playing) radioPlayFrom(pos);
     else { radio.pos = pos; renderRadioSeek(); }
   };
+  // the widget doesn't ask once the round is over (its popups would get in the way); mid-round it still does
+  const askLeave = () => !(document.documentElement.classList.contains("widget") && state.over);
   $("newGameBtn").onclick = () => {
-    if (state.mode === "survival" && runActive() && (state.run.songs > 0 || state.over)) {
+    if (state.mode === "survival" && runActive() && (state.run.songs > 0 || state.over) && askLeave()) {
       if (!confirm(t("confirmNewRun"))) return;
     }
     if (state.mode === "survival" && runActive()) {
@@ -1722,7 +1724,7 @@ function bind() {
   $("modeCards").onclick = (e) => {
     const m = e.target.closest("[data-mode]")?.dataset.mode;
     if (!m) return;
-    if (m !== state.mode && state.mode === "survival" && runActive() && state.run.songs > 0 && !confirm(t("confirmSwitch"))) return;
+    if (m !== state.mode && state.mode === "survival" && runActive() && state.run.songs > 0 && askLeave() && !confirm(t("confirmSwitch"))) return;
     setMode(m);
     presetFilters();
     renderUnitPick();
@@ -1774,8 +1776,9 @@ function bind() {
   };
 
   // close overlays by clicking the backdrop / close buttons
-  // (a press that starts inside the popup and is let go over the backdrop, e.g. a drag, doesn't count)
-  for (const id of ["searchOverlay", "statsOverlay", "resultOverlay", "modeOverlay"]) {
+  // (a press that starts inside the popup and is let go over the backdrop, e.g. a drag, doesn't count).
+  // Not the end screen: closing it left the game stuck with no way on but New Game; » is the way on.
+  for (const id of ["searchOverlay", "statsOverlay", "modeOverlay"]) {
     let downOnBackdrop = false;
     $(id).addEventListener("pointerdown", (e) => { downOnBackdrop = e.target.id === id; });
     $(id).addEventListener("click", (e) => { if (e.target.id === id && downOnBackdrop) closeOverlay(id); downOnBackdrop = false; });
@@ -1925,7 +1928,7 @@ function startViz() {
 
 /* ---------- version ---------- */
 // major . features & game modes . bug fixes & patches
-const VERSION = "1.15.4";
+const VERSION = "1.15.5";
 // 1.3.0  English UI text and song titles refined
 // 1.3.1  Radio: song picker closes with an X
 // 1.3.2  Song picker closes with an X in every mode
@@ -1968,6 +1971,8 @@ const VERSION = "1.15.4";
 //        screen left the menu unclickable
 // 1.15.3 Widget: CD jacket is centred on the end screen (Endless etc.); its white margin is 1/32 of the jacket
 // 1.15.4 Widget: in Glass the progress bar's knob is filled in, not just an outline
+// 1.15.5 The end screen no longer closes on a click outside it (that left the game stuck); in the widget,
+//        New Game / another mode after a finished Survival round doesn't ask first
 
 /* ---------- boot ---------- */
 async function init() {

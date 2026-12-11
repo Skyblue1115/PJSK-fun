@@ -45,7 +45,7 @@ To move the game, move the whole folder. To start over, delete `.widget-data`.
 
 ## From source
 
-The songs aren't included in this folder (about 1.6 GB). They download automatically the first time you start the game.
+The songs and jackets aren't included in this folder (about 1.7 GB). They download automatically the first time you start the game. Unit icons are already here.
 
 ### What you need
 
@@ -61,14 +61,14 @@ The songs aren't included in this folder (about 1.6 GB). They download automatic
 
 Double-click **start.bat**.
 
-1. It downloads any songs that are missing. The first time this takes a while (about 1.6 GB). After that it only fetches new songs, so it's quick.
+1. It downloads any jackets and songs that are missing (jackets first). The first time this takes a while (about 1.7 GB). After that it only fetches new ones, so it's quick.
 2. It starts the game on http://localhost:8765 and opens it in your browser.
 
 Keep the black window open while you play. It closes by itself once every game tab is closed.
 
 ### As a desktop widget: `widget.bat`
 
-Double-click **widget.bat**. It downloads any missing songs like start.bat does, then opens the same widget as the release. It keeps its settings in `.widget-data` in this folder.
+Double-click **widget.bat**. It downloads any missing jackets and songs like start.bat does, then opens the same widget as the release. It keeps its settings in `.widget-data` in this folder.
 
 ### Building the release exe
 
@@ -87,7 +87,7 @@ The exe ends up in `dist\`. Put it in this folder to reuse the songs, settings a
 node scripts/scrape.mjs
 ```
 
-Then run start.bat or widget.bat to download the new songs.
+Then run start.bat or widget.bat to download the new songs and jackets.
 
 ### What's in this folder
 
@@ -100,8 +100,8 @@ Then run start.bat or widget.bat to download the new songs.
 | `server.py` | The small local server both of them use |
 | `widget_app.py` | The entry point for the release exe |
 | `data/songs.json` | The song list |
-| `assets/icons/`, `assets/jacket/` | Unit icons and song jackets |
-| `assets/audio/` | The songs (created when they download) |
-| `scripts/download.py` | Downloads the songs |
+| `assets/icons/` | Unit icons |
+| `assets/jacket/`, `assets/audio/` | Song jackets and songs (created when they download) |
+| `scripts/download.py` | Downloads the jackets and songs |
 | `scripts/build-exe.bat`, `scripts/icon.ico` | Build the release exe |
 | `scripts/scrape.mjs` and the `*.json` / `translit.mjs` next to it | Rebuild the song list |
