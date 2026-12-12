@@ -183,6 +183,10 @@ class Api:
             return gdi.CreateRoundRectRgn(x, y, x + w + 1, y + h + 1, 2 * r, 2 * r)
 
         for shape in shapes:
+            clip = None  # ..., "clip", x, y, w, h: only the part inside that box shows
+            if "clip" in shape:
+                i = shape.index("clip")
+                shape, clip = shape[:i], [int(round(v)) for v in shape[i + 1:i + 5]]
             x, y, w, h, r = (int(round(v)) for v in shape[:5])
             kind = shape[5] if len(shape) > 5 else ""
             if w <= 0 or h <= 0:
@@ -194,6 +198,10 @@ class Api:
                     hole = area(kind, x + t, y + t, w - 2 * t, h - 2 * t, max(0, r - t))
                     gdi.CombineRgn(part, part, hole, 4)  # 4: RGN_DIFF
                     gdi.DeleteObject(hole)
+            if clip:
+                box = gdi.CreateRectRgn(clip[0], clip[1], clip[0] + clip[2], clip[1] + clip[3])
+                gdi.CombineRgn(part, part, box, 1)  # 1: RGN_AND
+                gdi.DeleteObject(box)
             gdi.CombineRgn(rgn, rgn, part, 2)  # 2: RGN_OR
             gdi.DeleteObject(part)
         hwnd = self._form().Handle.ToInt64()

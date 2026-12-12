@@ -64,6 +64,13 @@ async function applyZoom(z) {
 const unit = () => S.scale * k; // screen px per CSS px right now
 const clientZ = () => (zoomMode === "css" ? S.scale : 1); // client coordinates per CSS px
 
+// Radio folded away, or on its way: the card's height follows the animation; no side bars
+const folded = () => !!document.getElementById("radioView")?.classList.contains("shut");
+const barsOn = () => S.bars && !folded();
+// Glass draws Radio's parts one by one, so its own clipping (overflow) doesn't reach the window's
+// shape: while folded, its parts are cut to its box, or they'd show over the top bar as they slide up
+const radioClip = (el) => (folded() && el.closest("#radioView") ? document.getElementById("radioView").getBoundingClientRect() : null);
+const clipArgs = (c) => (c ? ["clip", c.left, c.top, c.width, c.height] : []);
 const natural = (sq) => { card.style.setProperty("--sq", sq); return card.offsetHeight; };
 const minCardH = () => { // the card packed as tight as it goes, in the current mode
   const st = card.style, h0 = st.height, sq0 = st.getPropertyValue("--sq");
@@ -76,6 +83,8 @@ const minCardH = () => { // the card packed as tight as it goes, in the current 
 function applyHeight() {
   const st = card.style;
   st.height = "auto";
+  st.setProperty("--set-h", S.h ? S.h + "px" : "0px"); // Radio unfolds back to this (app.js)
+  if (folded()) return; // Radio folded (or folding / unfolding): only as tall as it is right now
   if (!S.h) { natural(0); return; }
   // --sq: -1 roomy .. 0 normal .. 1 tightest; use the roomiest that still fits
   if (natural(1) > S.h) return; // can't get that short: as tight as it goes, and the card stays taller
@@ -92,7 +101,8 @@ function applyHeight() {
 let margin = PAD, prev = null, fitBusy = null, fitAgain = null, restore = await api.saved_pos();
 const cardH = () => card.offsetHeight;
 const barLen = () => Math.round(Math.min(BAR_MAX_LEN, S.w / 8, cardH() / 8)); // longest a side bar gets
-const wantMargin = () => (S.bars ? GAP + barLen() + 4 : PAD);
+// (folded Radio keeps the margin it had, so the window doesn't shift with the card's height)
+const wantMargin = () => (S.bars ? (folded() ? margin : GAP + barLen() + 4) : PAD);
 function fit(anchor) {
   if (fitBusy) { fitAgain = anchor || fitAgain || {}; return fitBusy; }
   fitBusy = (async () => {
@@ -119,6 +129,11 @@ async function place({ right = false, bottom = false } = {}) {
   const z = clientZ();
   document.querySelectorAll(".overlay:not([hidden]) .panel").forEach((p) => {
     needH = Math.max(needH, p.getBoundingClientRect().bottom / z + PAD);
+  });
+  // folded Radio: the unit and volume pop-ups hang below the short card, so the window keeps room
+  // for them (cut away, see shapes(), until they show)
+  if (folded()) document.querySelectorAll(".unit-pop, .vol-pop, .menu-wrap > .pill").forEach((p) => {
+    needH = Math.max(needH, p.getBoundingClientRect().bottom / z + 6);
   });
   if (!menu.hidden) {
     const r = menu.getBoundingClientRect();
@@ -147,10 +162,14 @@ ro.observe(card);
 for (const el of card.children) ro.observe(el);
 document.querySelectorAll(".overlay, .overlay .panel").forEach((el) => ro.observe(el));
 new MutationObserver(() => fit()).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+// Radio folding away / unfolding (the card goes back to its set height when it's open again)
+new MutationObserver(() => fit()).observe(document.getElementById("radioView"), { attributes: true, attributeFilter: ["class"] });
+// the menu drop-down (narrowest card) may hang below a folded Radio card: the window makes room
+new MutationObserver(() => fit()).observe(document.getElementById("menuWrap"), { attributes: true, attributeFilter: ["class"] });
 
 /* ---------- drag to move ---------- */
 // anything you'd click, type in or drag inside the game keeps working; everything else moves the window
-const CONTROLS = "button, input, select, textarea, a, label, li[data-id], .timebar-wrap, .seek, .radio-seek-wrap, .vol-wrap, .unit-pop, .fuse-choice, #fuseGraph, .overlay, .w-menu, .w-rz";
+const CONTROLS = "button, input, select, textarea, a, label, li[data-id], .timebar-wrap, .seek, .radio-seek-wrap, .vol-wrap, .unit-pop, .menu-wrap, .fuse-choice, #fuseGraph, .overlay, .w-menu, .w-rz";
 addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || rz || e.target.closest(CONTROLS)) return;
   e.preventDefault(); // no text selection (this also keeps focus where it was, so:)
@@ -305,7 +324,7 @@ const strips = ["left", "right"].map((side) => {
 let bars = [], L = 0, th = 2, barKey = "", BANDS = 0; // BANDS: bars per half (above/below the middle) on each side
 let level = new Float32Array(0), shown = new Float32Array(0);
 function layoutBars() {
-  const show = S.bars;
+  const show = barsOn();
   L = barLen();
   const H = cardH(), cy = PAD + H / 2;
   const key = [show, L, H, margin, S.w].join();
@@ -336,7 +355,7 @@ let bins = null, edges = null, last = -1e9;
 function frame(now = performance.now()) {
   requestAnimationFrame(frame);
   const an = globalThis.pjskAnalyser;
-  if (!S.bars || !an || document.hidden || now - last < 1000 / 30 - 2) return; // 30 fps
+  if (!barsOn() || !an || document.hidden || now - last < 1000 / 30 - 2) return; // 30 fps
   last = now;
   if (!bins) bins = new Uint8Array(an.frequencyBinCount);
   if (!edges) { // BANDS frequency bands, 40 Hz to 12 kHz, evenly spread to the ear
@@ -376,7 +395,12 @@ function shapes() {
     else add(cr, 24 * cz, 10); // the purple outline just outside the card
     rz.box.querySelectorAll("i").forEach((h) => add(h.getBoundingClientRect(), 9, 4));
   }
-  if (S.bars) strips.forEach((st) => {
+  // pop-ups sticking out below the card (folded Radio)
+  for (const p of document.querySelectorAll(".unit-pop, .vol-pop, .menu-wrap > .pill")) {
+    const r = p.getBoundingClientRect();
+    if (r.bottom > cr.bottom + 0.5 && isShown(p)) add(r, parseFloat(getComputedStyle(p).borderTopLeftRadius) * cz || 0);
+  }
+  if (barsOn()) strips.forEach((st) => {
     const sr = st.getBoundingClientRect();
     for (const el of st.children) {
       const r = el.getBoundingClientRect();
@@ -439,10 +463,10 @@ function glassShapes(out, cz) {
   for (const [el, rad, edge] of glass.solids) {
     if (!el.isConnected || !isShown(el)) continue;
     if (S.cd && el.tagName === "IMG" && el.parentElement?.classList.contains("fav-wrap")) continue; // cdShapes
-    const r = el.getBoundingClientRect();
-    if (r.width < 0.5 || r.height < 0.5) continue;
+    const r = el.getBoundingClientRect(), c = radioClip(el);
+    if (r.width < 0.5 || r.height < 0.5 || (c && c.height < 0.5)) continue;
     const R = rad.endsWith("%") ? (Math.min(r.width, r.height) * parseFloat(rad)) / 100 : parseFloat(rad) * cz;
-    out.push([r.left, r.top, r.width, r.height, Math.min(R, r.width / 2, r.height / 2) || 0, ...(edge ? ["ring", edge * cz] : [])]);
+    out.push([r.left, r.top, r.width, r.height, Math.min(R, r.width / 2, r.height / 2) || 0, ...(edge ? ["ring", edge * cz] : []), ...clipArgs(c)]);
   }
   cdShapes(out, cz); // (without Glass the whole card shows, and popups' jackets are on their panels)
 }
@@ -530,7 +554,13 @@ function textMask() {
     const cr = card.getBoundingClientRect(), cz = cr.width / card.offsetWidth || 1, d = devicePixelRatio;
     for (const el of glass.texts) {
       if (!el.isConnected || !isShown(el)) continue;
-      for (const q of maskOf(el, cz, d)) flat.push(q[0], q[1], q[2], q[3]);
+      const c = radioClip(el);
+      if (!c) { for (const q of maskOf(el, cz, d)) flat.push(q[0], q[1], q[2], q[3]); continue; }
+      const t = Math.round(c.top * d), b = Math.round(c.bottom * d); // folded Radio: only rows inside its box
+      for (const q of maskOf(el, cz, d)) {
+        const y0 = Math.max(q[1], t), y1 = Math.min(q[1] + q[3], b);
+        if (y1 > y0) flat.push(q[0], y0, q[2], y1 - y0);
+      }
     }
   }
   const key = flat.join();
@@ -546,8 +576,9 @@ function cdShapes(out, cz) {
     const img = w.querySelector("img");
     if (!img || !isShown(img) || !img.getAttribute("src")) continue;
     const r = w.getBoundingClientRect(), d = r.width * (1 - 2 * CD_INSET);
-    if (d <= 0) continue;
-    out.push([r.left + r.width * CD_INSET, r.top + r.height * CD_INSET, d, d, 0, "ering", d / 2 - r.width * CD_HOLE]);
+    const c = radioClip(w);
+    if (d <= 0 || (c && c.height < 0.5)) continue;
+    out.push([r.left + r.width * CD_INSET, r.top + r.height * CD_INSET, d, d, 0, "ering", d / 2 - r.width * CD_HOLE, ...clipArgs(c)]);
   }
 }
 function applySkin() {
@@ -647,7 +678,8 @@ addEventListener("pointercancel", cdRelease, true);
 let lastShape = "", shapeAt = 0, lastBackdrop = "";
 function shapeLoop(now = performance.now()) {
   requestAnimationFrame(shapeLoop);
-  if (now - shapeAt < 1000 / 30 - 2) return;
+  // 30 a second; every frame while Radio folds, unfolds or a jacket comes out, so the shape keeps up
+  if (now - shapeAt < 1000 / 30 - 2 && !document.getElementById("radioView").classList.contains("anim")) return;
   shapeAt = now;
   // Glass: the half see-through fill inside the card's edge (a window of its own, behind this one)
   let bd = null;

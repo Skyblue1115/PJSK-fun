@@ -445,6 +445,25 @@ button:disabled { cursor: default; opacity: .5; }
 
 /* Radio */
 .radio { display: flex; flex-direction: column; align-items: center; margin-top: 14px; text-align: center; }
+/* collapsing (radioShut in app.js): the section's height shrinks while its content stays pinned to
+   the section's bottom edge, so it slides up under the top bar like a CD into a player */
+.radio { justify-content: flex-end; }
+.radio-body { display: flex; flex-direction: column; align-items: center; width: 100%; flex: none; }
+.radio.shut { overflow: hidden; }
+.radio.shut:not(.anim) { height: 0; margin-top: 0; }
+/* shut: only the jacket and the song's name and details come out when the song changes */
+.radio.shut.peek :is(.radio-seek-wrap, .radio-controls, #radioHint) { display: none; }
+.radio.shut .fav-heart { display: none; }
+/* the fold button: centred at the very bottom of the card, open or folded (it turns to point down) */
+.radio-fold { display: none; }
+.card[data-view="radio"] > .radio-fold {
+  display: grid; place-items: center; width: 48px; height: 24px; margin: 10px auto 0; border-radius: 999px;
+  color: var(--muted); transition: background .15s, color .15s;
+}
+.card.card[data-view="radio"] { padding-bottom: 6px; }
+.radio-fold:hover { background: var(--lb-soft); color: var(--blue); }
+.radio-fold svg { width: 22px; height: 22px; transition: transform 1s cubic-bezier(.45, 0, .55, 1); }
+.radio-fold.down svg { transform: rotate(180deg); }
 .radio-jacket {
   width: 220px; aspect-ratio: 1; border-radius: 16px; object-fit: cover; background: var(--lp-soft);
   border: 3px solid var(--lb); box-shadow: 0 8px 24px rgba(59, 108, 240, .25);
@@ -541,6 +560,31 @@ button:disabled { cursor: default; opacity: .5; }
   .controls { margin-left: auto; }
 }
 
+/* menu button (three lines): only on the narrowest screens, where the blue buttons drop down from it */
+.menu-wrap { position: relative; display: flex; }
+.menu-btn { display: none; color: #fff; border: none; background: linear-gradient(135deg, var(--blue), #6d5ee8); }
+.menu-btn:hover, .menu-wrap.open .menu-btn { border: none; background: linear-gradient(135deg, var(--blue-dark), #5d4ed8); }
+.pill-label { display: none; }
+@media (max-width: 400px) {
+  #langBtn { display: none; }
+  .topbar { flex-wrap: nowrap; }
+  .controls { gap: 8px; }
+  .menu-btn { display: inline-flex; }
+  .menu-wrap > .pill {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 25; display: none;
+    flex-direction: column; align-items: stretch; gap: 2px; padding: 6px; border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(30, 39, 86, .3);
+  }
+  .menu-wrap.open > .pill { display: flex; }
+  .menu-wrap > .pill > button {
+    display: flex; align-items: center; justify-content: flex-start; gap: 10px; padding: 8px 14px 8px 10px;
+    border-radius: 11px; background: none; font-weight: 600; font-size: .85rem; white-space: nowrap;
+  }
+  .menu-wrap > .pill > button:hover { background: rgba(255, 255, 255, .22); }
+  .menu-wrap .new-game span, .menu-wrap .pill-label { display: inline; }
+  .menu-wrap > .pill > button > :is(svg, img) { width: 18px; height: 18px; flex: none; }
+}
+
 /* "Heardle" badge on the Endless / Survival / Double mode names */
 .mode-card b em { font-style: normal; }
 .hd-badge {
@@ -555,7 +599,6 @@ button.mode-tag { font-family: inherit; cursor: default; }
 .tag-wrap.pickable button.mode-tag { cursor: pointer; }
 .tag-wrap.pickable button.mode-tag:hover, .tag-wrap.open button.mode-tag { border-color: #8a6cf0; background: #e8e0ff; }
 .tag-icon.tag-all { background: linear-gradient(135deg, var(--blue), #7b62ee); font-size: .62rem; }
-.tag-caret { width: 9px; height: 6px; margin-left: 1px; opacity: .7; }
 .unit-pop {
   position: absolute; top: 100%; left: 0; z-index: 20; margin-top: 2px; padding: 8px 10px;
   background: #fff; border: 2px solid var(--line); border-radius: 16px; box-shadow: 0 8px 22px rgba(30, 39, 86, .18);
@@ -578,6 +621,8 @@ button.mode-tag { font-family: inherit; cursor: default; }
 /* narrow screens: the unit menu spans the whole top bar instead of hanging off the tag,
    and the page leaves room above the card for the version label */
 @media (max-width: 560px) {
+  .mode-tag:has(.tag-icon) .tag-name { display: none; } /* only the unit's icon */
+  .mode-tag:has(.tag-icon) { padding: 3px; }
   .topbar { position: relative; }
   .tag-wrap { position: static; }
   .unit-pop { left: 0; right: 0; width: auto; max-width: none; top: var(--pop-top, 100%); }

@@ -29,7 +29,7 @@ const GROUPS = {
 const LANGS = ["EN", "JP", "KO"];
 const STR = {
   EN: {
-    langTitle: "Language", newGame: "New Game", stats: "Stats", next: "Next song", close: "Close",
+    langTitle: "Language", menu: "Menu", newGame: "New Game", stats: "Stats", next: "Next song", close: "Close",
     timebar: "Click the unlocked part to play from that point",
     search: "Search for a song…", songName: "Song name", skip: "Skip", giveUp: "(give up)",
     loadingSongs: "Loading songs…", loadingSong: "Loading song…",
@@ -55,7 +55,7 @@ const STR = {
     modeFuseHard: "Fuse (Hard)", modeFuseHardDesc: "Harder, faster.", volume: "Volume",
     modeRadio: "Radio", modeRadioDesc: "Not a game: full songs play back to back so you can learn them.",
     fuseScore: "{n} correct", fuseWas: "It was", fuseOver: "GAME OVER — {n} correct", fuseNone: "No songs guessed.",
-    radioPick: "Pick a song", radioNext: "Next song", radioUpNext: "Up next: {s}",
+    radioPick: "Pick a song", radioNext: "Next song", radioShut: "Fold away", radioOpen: "Open", radioUpNext: "Up next: {s}",
     radioRepeat: "Repeat this song", favUnit: "Favorites", favPick: "Choose favorite songs", favToggle: "Favorite", favOnly: "Favorites only",
     favNone: "No songs favorited.", favNoneHint: "Favorite a song in the bottom left button", favAdded: "This song is now favorited!",
     radioWaiting: "Can't reach the game server. Retrying…", radioSongs: "Songs played", radioBest: "Most in a row", radioTime: "Listening time",
@@ -67,7 +67,7 @@ const STR = {
     confirmNewRun: "Give up this run and start over?",
   },
   JP: {
-    langTitle: "言語", newGame: "新しいゲーム", stats: "統計", next: "次の曲", close: "閉じる",
+    langTitle: "言語", menu: "メニュー", newGame: "新しいゲーム", stats: "統計", next: "次の曲", close: "閉じる",
     timebar: "解放された部分をクリックすると、その位置から再生します",
     search: "曲を検索…", songName: "曲名", skip: "スキップ", giveUp: "(諦める)",
     loadingSongs: "曲を読み込み中…", loadingSong: "読み込み中…",
@@ -93,7 +93,7 @@ const STR = {
     modeFuseHard: "電光石火（ハード）", modeFuseHardDesc: "難しく、速く。", volume: "音量",
     modeRadio: "ラジオ", modeRadioDesc: "ゲームではありません。曲をまるごと続けて流すので、聴いて覚えよう。",
     fuseScore: "{n}曲正解", fuseWas: "正解:", fuseOver: "ゲームオーバー — {n}曲正解", fuseNone: "回答した曲はありません。",
-    radioPick: "曲を選ぶ", radioNext: "次の曲", radioUpNext: "次の曲: {s}",
+    radioPick: "曲を選ぶ", radioNext: "次の曲", radioShut: "しまう", radioOpen: "開く", radioUpNext: "次の曲: {s}",
     radioRepeat: "この曲をリピート", favUnit: "お気に入り", favPick: "お気に入りの曲を選ぶ", favToggle: "お気に入り", favOnly: "お気に入りだけ",
     favNone: "お気に入りの曲がありません。", favNoneHint: "左下のボタンで曲をお気に入りに追加しよう", favAdded: "お気に入りに追加しました！",
     radioWaiting: "ゲームサーバーに接続できません。再試行中…", radioSongs: "聴いた曲", radioBest: "連続最高", radioTime: "再生時間",
@@ -105,7 +105,7 @@ const STR = {
     confirmNewRun: "このランを諦めて新しく始めますか？",
   },
   KO: {
-    langTitle: "언어", newGame: "새 게임", stats: "통계", next: "다음 곡", close: "닫기",
+    langTitle: "언어", menu: "메뉴", newGame: "새 게임", stats: "통계", next: "다음 곡", close: "닫기",
     timebar: "열린 구간을 클릭하면 그 지점부터 들을 수 있어요",
     search: "곡 검색…", songName: "곡 이름", skip: "스킵", giveUp: "(포기)",
     loadingSongs: "곡 목록 불러오는 중…", loadingSong: "곡 불러오는 중…",
@@ -131,7 +131,7 @@ const STR = {
     modeFuseHard: "전광석화 (하드)", modeFuseHardDesc: "어렵고 빨라요", volume: "음량",
     modeRadio: "라디오", modeRadioDesc: "게임이 아니에요. 곡 전체를 이어서 들려줘요. 들으면서 익혀 보세요.",
     fuseScore: "{n}곡 정답", fuseWas: "정답:", fuseOver: "게임 오버 — {n}곡 정답", fuseNone: "답한 곡이 없어요.",
-    radioPick: "곡 선택", radioNext: "다음 곡", radioUpNext: "다음 곡: {s}",
+    radioPick: "곡 선택", radioNext: "다음 곡", radioShut: "접기", radioOpen: "펼치기", radioUpNext: "다음 곡: {s}",
     radioRepeat: "이 곡 반복", favUnit: "즐겨찾기", favPick: "즐겨찾기할 곡 고르기", favToggle: "즐겨찾기", favOnly: "즐겨찾기만",
     favNone: "즐겨찾기한 곡이 없어요.", favNoneHint: "왼쪽 아래 버튼으로 곡을 즐겨찾기해 보세요", favAdded: "곡이 즐겨찾기에 추가됐어요!",
     radioWaiting: "게임 서버에 연결할 수 없어요. 다시 시도하는 중…", radioSongs: "들은 곡", radioBest: "연속 최고", radioTime: "들은 시간",
@@ -660,11 +660,11 @@ function renderLife() {
   // unit games: mode name + the unit's icon (text circle for units without one, e.g. Other)
   const pickable = UNIT_MODES.includes(state.mode);
   const g = unitActive() && GROUPS[state.unit];
-  $("modeTag").innerHTML = esc(modeName) + (!pickable ? "" : unitActive() && state.unit === "fav"
+  // the mode's name (hidden on a narrow screen when the unit's icon is there) + the unit
+  $("modeTag").innerHTML = `<span class="tag-name">${esc(modeName)}</span>` + (!pickable ? "" : unitActive() && state.unit === "fav"
     ? ` <span class="tag-icon fav-tag" title="${esc(t("favUnit"))}">${HEART}</span>` : !g ? ` <span class="tag-icon txt tag-all" title="${esc(t("unitAll"))}">A</span>` : g.icon
     ? ` <img class="tag-icon" src="${g.icon}" alt="${esc(g.short)}" title="${esc(g.name)}" />`
-    : ` <span class="tag-icon txt" style="--c:${g.color}" title="${esc(g.name)}">${esc(g.short)}</span>`)
-    + (pickable ? `<svg class="tag-caret" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>` : "");
+    : ` <span class="tag-icon txt" style="--c:${g.color}" title="${esc(g.name)}">${esc(g.short)}</span>`);
   if (!on || !state.run) return;
   const hp = Math.max(0, state.run.hp);
   $("lifeNum").textContent = hp;
@@ -701,6 +701,7 @@ function setView() {
   $("game").dataset.view = v;
   $("fuseView").hidden = $("fuseClock").hidden = v !== "fuse";
   $("radioView").hidden = v !== "radio";
+  if (v !== "radio") radioUnshut();
   renderLife(); // mode tag + life bar
 }
 
@@ -1123,6 +1124,7 @@ function radioQueueNext() {
   }
   const song = pickSong([...radio.history.slice(-100), ...(radio.cur ? [radio.cur.song.id] : [])], false);
   radio.next = song && { song, load: loadSong(song), unit: state.unit };
+  if (song) new Image().src = jacketUrl(song); // ready for when it comes out of the player
 }
 // play `song` now, or the queued/random next song
 async function startRadio(song = null, tries = 0) {
@@ -1189,6 +1191,7 @@ function radioPlayFrom(pos) {
     radioStopSource();
     radio.pos = bounds.last;
     renderRadioSeek();
+    if (radio.next && radio.next.song.id !== radio.cur.song.id) radioEject(); // folded: out it comes
     const token = radio.token;
     radio.gapTimer = setTimeout(() => { if (token === radio.token) startRadio(); }, RADIO_GAP * 1000);
   };
@@ -1210,6 +1213,11 @@ function radioToggle() {
   radioPlayFrom(radio.pos);
 }
 function renderRadioMeta(song) {
+  if (shut.on && !shut.moving) return radioPeek(song);
+  radioShow(song);
+}
+function radioShow(song) {
+  shut.shownId = song.id;
   $("radioJacketWrap").classList.remove("empty");
   $("radioFav").hidden = false;
   $("radioFav").dataset.id = song.id;
@@ -1229,6 +1237,7 @@ function renderRadio() {
 }
 // Favorites chosen but none favorited: an empty jacket and a hint where to add some
 function radioEmpty() {
+  shut.shownId = null;
   if (!radio.empty) { stopRadio(); radio.cur = null; radio.next = null; radio.empty = true; }
   $("radioPlay").classList.remove("loading");
   $("radioJacketWrap").classList.add("empty");
@@ -1247,6 +1256,117 @@ function renderRadioSeek() {
   $("radioKnob").style.left = Math.max(0, Math.min(1, p / len)) * 100 + "%";
   $("radioCur").textContent = fmt(Math.max(0, p));
   $("radioDur").textContent = fmt(len);
+}
+
+/* ---------- Radio: folded away ---------- */
+// ^ at the bottom of the card slides everything up under the top bar (slow, then fast: 1s); the same
+// button, now v, brings it back (fast, then slowing down: 1s). Folded, each new song is like changing CDs: the old
+// jacket and its details come out of the "player" (1s), swap for the new one, and that one goes back
+// in (1s). When a song ends the jacket starts out at once, so it's fully out as the next song starts.
+// Presses while anything is moving are ignored.
+const SHUT_MS = 1000, EASE_IN = "cubic-bezier(.55, 0, .9, .4)", EASE_OUT = "cubic-bezier(.1, .6, .45, 1)";
+const shut = { on: false, moving: false, phase: "idle", shownId: null, pending: null, expect: false, holdTimer: 0, anim: null, gen: 0 };
+// the section's open height and top margin (with or without the player controls)
+function radioSize(peek) {
+  const v = $("radioView");
+  v.classList.add("anim");
+  v.classList.toggle("peek", peek);
+  return { h: $("radioBody").offsetHeight + "px", m: getComputedStyle(v).marginTop };
+}
+function radioAnim(from, to, ease, then) {
+  const v = $("radioView"), gen = shut.gen;
+  shut.anim?.cancel();
+  const a = shut.anim = v.animate([{ height: from.h, marginTop: from.m }, { height: to.h, marginTop: to.m }],
+    { duration: SHUT_MS, easing: ease, fill: "forwards" });
+  a.onfinish = () => { if (gen === shut.gen && shut.anim === a) then(); };
+}
+const CLOSED = { h: "0px", m: "0px" };
+function radioEndAnim() {
+  shut.anim?.cancel();
+  shut.anim = null;
+  $("radioView").classList.remove("anim");
+}
+// the fold button points up (fold) or down (open)
+function radioFoldBtn(down) {
+  const b = $("radioFold");
+  b.classList.toggle("down", down);
+  b.dataset.i18nTitle = down ? "radioOpen" : "radioShut";
+  b.title = t(b.dataset.i18nTitle);
+}
+// open, the section may be taller than it needs (the widget stretched taller): fold from, and open
+// back to, that height. The widget puts the height it was set to in --set-h.
+function radioOpenSize() {
+  const s = radioSize(false), card = $("game"); // folded, the card is only as tall as it needs
+  const set = parseFloat(getComputedStyle(card).getPropertyValue("--set-h")) || 0;
+  return { h: $("radioBody").offsetHeight + Math.max(0, set - card.offsetHeight) + "px", m: s.m };
+}
+function radioShut() {
+  if (shut.on || shut.moving) return;
+  shut.moving = true;
+  const v = $("radioView"), from = { h: v.offsetHeight + "px", m: getComputedStyle(v).marginTop };
+  v.classList.add("shut", "anim");
+  radioFoldBtn(true);
+  radioAnim(from, CLOSED, EASE_IN, () => {
+    radioEndAnim();
+    $("radioView").classList.add("peek");
+    Object.assign(shut, { on: true, moving: false, phase: "idle", pending: null, expect: false });
+  });
+}
+function radioOpen() {
+  if (!shut.on || shut.moving || shut.phase !== "idle") return;
+  shut.moving = true;
+  radioFoldBtn(false);
+  renderRadio(); // whatever plays now
+  radioAnim(CLOSED, radioOpenSize(), EASE_OUT, () => {
+    radioEndAnim();
+    $("radioView").classList.remove("shut", "peek");
+    shut.on = shut.moving = false;
+  });
+}
+// leaving Radio: unfolded straight away, no animation
+function radioUnshut() {
+  shut.gen++;
+  clearTimeout(shut.holdTimer);
+  radioEndAnim();
+  $("radioView").classList.remove("shut", "peek");
+  radioFoldBtn(false);
+  Object.assign(shut, { on: false, moving: false, phase: "idle", pending: null, expect: false });
+}
+// folded and a (new) song is up
+function radioPeek(song) {
+  if (song.id === shut.shownId) { if (shut.phase === "idle") radioShow(song); return; } // same song: just refresh
+  shut.pending = song;
+  if (shut.phase === "idle") radioPeekOut();
+  else if (shut.phase === "held") radioPeekIn();
+  // "out": swapped when fully out; "in": comes out again once it's back in
+}
+// the song ended: start bringing the jacket out before the next one is even loaded
+function radioEject() {
+  if (!shut.on || shut.moving || shut.phase !== "idle") return;
+  shut.expect = true;
+  radioPeekOut();
+}
+function radioPeekOut() {
+  shut.phase = "out";
+  radioAnim(CLOSED, radioSize(true), EASE_OUT, () => {
+    if (shut.pending) return radioPeekIn();
+    if (!shut.expect) return radioPeekIn();
+    shut.phase = "held"; // fully out, the next song is still on its way
+    shut.holdTimer = setTimeout(radioPeekIn, 2500);
+  });
+}
+function radioPeekIn() {
+  clearTimeout(shut.holdTimer);
+  shut.expect = false;
+  if (shut.pending) { radioShow(shut.pending); shut.pending = null; }
+  shut.phase = "in";
+  radioAnim(radioSize(true), CLOSED, EASE_IN, () => {
+    radioEndAnim();
+    shut.phase = "idle";
+    const p = shut.pending;
+    if (p && p.id !== shut.shownId) radioPeekOut();
+    else shut.pending = null;
+  });
 }
 
 /* ---------- rendering ---------- */
@@ -1697,6 +1817,12 @@ function bind() {
   $("radioRepeat").onclick = () => setRadioRepeat(!radio.repeat);
   $("radioPick").onclick = () => { $("searchInput").value = ""; openSearch(); };
   $("radioFavPick").onclick = openFavPick;
+  // narrowest screens: the menu button (three lines) drops the blue buttons down; picking one, or a
+  // press anywhere else, closes it
+  $("menuBtn").onclick = () => $("menuWrap").classList.toggle("open");
+  $("menuWrap").querySelector(".pill").addEventListener("click", (e) => { if (e.target.closest("button")) $("menuWrap").classList.remove("open"); });
+  addEventListener("pointerdown", (e) => { if (!e.target.closest("#menuWrap")) $("menuWrap").classList.remove("open"); }, true);
+  $("radioFold").onclick = () => (shut.on ? radioOpen() : radioShut());
   $("radioFav").innerHTML = HEART;
   $("radioFav").onclick = () => favClick($("radioFav"));
   $("radioSeek").onclick = (e) => {
@@ -1928,7 +2054,7 @@ function startViz() {
 
 /* ---------- version ---------- */
 // major . features & game modes . bug fixes & patches
-const VERSION = "1.15.6";
+const VERSION = "1.17.0";
 // 1.3.0  English UI text and song titles refined
 // 1.3.1  Radio: song picker closes with an X
 // 1.3.2  Song picker closes with an X in every mode
@@ -1974,6 +2100,10 @@ const VERSION = "1.15.6";
 // 1.15.5 The end screen no longer closes on a click outside it (that left the game stuck); in the widget,
 //        New Game / another mode after a finished Survival round doesn't ask first
 // 1.15.6 scripts/download.py (start.bat, widget.bat) also downloads missing jackets, not just songs
+// 1.16.0 Radio can fold away: ^ under the song slides it up into the top bar, v there brings it back; folded, each new song's jacket and details come out and go back in like a CD
+// 1.16.1 Radio's fold button sits at the card's bottom (^ / v, also when folded); widget: folding starts from a stretched card's real height, no side bars while folding or folded, unit and volume pop-ups aren't cut off when folded; in Glass, Radio's parts no longer show over the top bar while folding
+// 1.16.2 On a narrow screen (or widget) the mode tag shows only the unit's icon, not the mode's name; the tag's little arrow is gone
+// 1.17.0 Narrowest screens / widget: the top bar stays on one line; no language button, and New Game, Game mode and Stats move into a menu (three lines) that drops down
 
 /* ---------- boot ---------- */
 async function init() {
