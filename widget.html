@@ -20,6 +20,7 @@
     const doc = new DOMParser().parseFromString(html, "text/html");
     doc.querySelectorAll("script").forEach((s) => s.remove());
     document.body.innerHTML = doc.body.innerHTML;
+    await fetch("lyrics.js", { cache: "reload" }); // app.js imports it without a ?v=
     await import("./app.js" + v);
     await import("./widget.js" + v);
   </script>

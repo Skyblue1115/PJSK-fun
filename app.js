@@ -14,6 +14,7 @@ const HP_MISS = -240;
 const audioUrl = (s) => `assets/audio/${s.audio}.mp3`;
 const jacketUrl = (s) => `assets/jacket/${s.jacket}.webp`;
 
+import { initLyrics, lyricsSong, lyricsTick, lyricsLang, lyricsCount, lyricsReload, lyricsReread, lyricsTag, nextCheck, nextFlagged } from "./lyrics.js";
 const ICON = (f) => "assets/icons/" + encodeURIComponent(f);
 const GROUPS = {
   vocaloid:         { name: "VIRTUAL SINGER",        short: "VS",  color: "#33ccbb", icon: ICON("virtual singer.webp") },
@@ -39,6 +40,7 @@ const STR = {
     yourGuess: "Your guess…", skipped: "Skipped", noSongs: "No songs found",
     won: "GOT IT IN {n}/{max}!", lost: "OUT OF GUESSES",
     played: "Played", winPct: "Win %", streak: "Streak", best: "Best",
+    debugOn: "Debug: on", debugOff: "Debug: off", debugTime: "Time in the audio file, front pause included (the t and e in lyrics.json)", debugId: "Song ID, as in lyrics.json", debugCheck: "Next check", debugLine: "Line {n}", debugFlag: "Next flagged", debugUnsaved: "Not saved: restart the server", debugReload: "Reload lyrics", debugDone: "Reloaded", debugBad: "Mistake in lyrics.json, line {n}", debugFail: "Couldn't read it",
     resetStats: "Reset stats", confirmReset: "Reset all stats?",
     sortName: "Name", sortId: "Song ID", sortMaster: "MASTER level", sortDate: "Added to game", sortOrig: "Original release",
     dateGame: "Added to game", dateOrig: "Released",
@@ -53,6 +55,7 @@ const STR = {
     fuseNoPick: "✗ No pick made in sudden death",
     fuseTimeUp: "Time's up! It was",
     modeFuseHard: "Fuse (Hard)", modeFuseHardDesc: "Harder, faster.", volume: "Volume",
+    lyrics: "Lyrics", lyrReady: "Ready", lyrDone: "Done", lyrCheck: "To check",
     modeRadio: "Radio", modeRadioDesc: "Not a game: full songs play back to back so you can learn them.",
     fuseScore: "{n} correct", fuseWas: "It was", fuseOver: "GAME OVER — {n} correct", fuseNone: "No songs guessed.",
     radioPick: "Pick a song", radioNext: "Next song", radioShut: "Fold away", radioOpen: "Open", radioUpNext: "Up next: {s}",
@@ -77,6 +80,7 @@ const STR = {
     yourGuess: "回答を入力…", skipped: "スキップ", noSongs: "曲が見つかりません",
     won: "{n}/{max}回目で正解！", lost: "残念…不正解",
     played: "プレイ数", winPct: "正解率", streak: "連続正解", best: "最高記録",
+    debugOn: "デバッグ: オン", debugOff: "デバッグ: オフ", debugTime: "音声ファイル内の時間（冒頭の無音を含む。lyrics.json の t と e）", debugId: "曲ID（lyrics.json と同じ）", debugCheck: "次の要確認", debugLine: "{n} 行目", debugFlag: "次のフラグ", debugUnsaved: "保存できません。サーバーを再起動してください", debugReload: "再読み込み", debugDone: "完了", debugBad: "lyrics.json の {n} 行目に誤りがあります", debugFail: "読み込めませんでした",
     resetStats: "統計をリセット", confirmReset: "統計をすべてリセットしますか？",
     sortName: "曲名", sortId: "曲ID", sortMaster: "MASTERレベル", sortDate: "ゲーム配信日", sortOrig: "原曲公開日",
     dateGame: "ゲーム配信", dateOrig: "原曲公開",
@@ -91,6 +95,7 @@ const STR = {
     fuseNoPick: "✗ サドンデスで未選択",
     fuseTimeUp: "時間切れ！正解:",
     modeFuseHard: "電光石火（ハード）", modeFuseHardDesc: "難しく、速く。", volume: "音量",
+    lyrics: "歌詞", lyrReady: "準備完了", lyrDone: "達成率", lyrCheck: "要確認",
     modeRadio: "ラジオ", modeRadioDesc: "ゲームではありません。曲をまるごと続けて流すので、聴いて覚えよう。",
     fuseScore: "{n}曲正解", fuseWas: "正解:", fuseOver: "ゲームオーバー — {n}曲正解", fuseNone: "回答した曲はありません。",
     radioPick: "曲を選ぶ", radioNext: "次の曲", radioShut: "しまう", radioOpen: "開く", radioUpNext: "次の曲: {s}",
@@ -115,6 +120,7 @@ const STR = {
     yourGuess: "정답 입력…", skipped: "스킵함", noSongs: "곡을 찾을 수 없어요",
     won: "{n}/{max}번 만에 정답!", lost: "실패",
     played: "플레이", winPct: "승률", streak: "연속 정답", best: "최고 기록",
+    debugOn: "디버그: 켜짐", debugOff: "디버그: 꺼짐", debugTime: "오디오 파일 기준 시간 (앞 무음 포함, lyrics.json의 t와 e)", debugId: "곡 ID (lyrics.json과 같음)", debugCheck: "다음 확인", debugLine: "{n}번째 줄", debugFlag: "다음 플래그", debugUnsaved: "저장 실패: 서버를 다시 시작하세요", debugReload: "가사 다시 읽기", debugDone: "완료", debugBad: "lyrics.json {n}번째 줄에 오류", debugFail: "읽지 못했어요",
     resetStats: "통계 초기화", confirmReset: "통계를 모두 초기화할까요?",
     sortName: "곡 이름", sortId: "곡 ID", sortMaster: "MASTER 레벨", sortDate: "게임 추가일", sortOrig: "원곡 발표일",
     dateGame: "게임 추가", dateOrig: "원곡 발표",
@@ -129,6 +135,7 @@ const STR = {
     fuseNoPick: "✗ 서든 데스에서 미리 고르지 않았어요",
     fuseTimeUp: "시간 종료! 정답:",
     modeFuseHard: "전광석화 (하드)", modeFuseHardDesc: "어렵고 빨라요", volume: "음량",
+    lyrics: "가사", lyrReady: "준비됨", lyrDone: "완성률", lyrCheck: "확인 필요",
     modeRadio: "라디오", modeRadioDesc: "게임이 아니에요. 곡 전체를 이어서 들려줘요. 들으면서 익혀 보세요.",
     fuseScore: "{n}곡 정답", fuseWas: "정답:", fuseOver: "게임 오버 — {n}곡 정답", fuseNone: "답한 곡이 없어요.",
     radioPick: "곡 선택", radioNext: "다음 곡", radioShut: "접기", radioOpen: "펼치기", radioUpNext: "다음 곡: {s}",
@@ -155,7 +162,7 @@ function applyStaticText() {
 }
 
 const LS = { stats: "pjskh-stats", recent: "pjskh-recent", lang: "pjskh-lang", sort: "pjskh-sort", view: "pjskh-view",
-  run: "pjskh-run", survival: "pjskh-survival", statsDouble: "pjskh-stats-double", fuse: "pjskh-fuse", fuseHard: "pjskh-fuse-hard", vol: "pjskh-vol", radio: "pjskh-radio", favs: "pjskh-favs" };
+  run: "pjskh-run", survival: "pjskh-survival", statsDouble: "pjskh-stats-double", fuse: "pjskh-fuse", fuseHard: "pjskh-fuse-hard", vol: "pjskh-vol", radio: "pjskh-radio", favs: "pjskh-favs", debug: "pjskh-debug" };
 const $ = (id) => document.getElementById(id);
 
 const state = {
@@ -382,9 +389,11 @@ const romajiKey = (r) =>
     .replace(/ou|oo|oh(?![aeiou])/g, "o").replace(/uu/g, "u").replace(/aa/g, "a").replace(/ii/g, "i").replace(/ee/g, "e")
     .replace(/([b-df-hj-np-tv-z])\1+/g, "$1");
 
-const titleOf = (s) => (state.lang === "JP" ? s.title : state.lang === "KO" ? s.titleKo ?? s.titleEn : s.titleEn);
+const jpTitles = () => !!window.__jpTitles; // the widget's "Japanese titles only" (right-click menu)
+const titleOf = (s) => (state.lang === "JP" || jpTitles() ? s.title : state.lang === "KO" ? s.titleKo ?? s.titleEn : s.titleEn);
 const subTitleOf = (s) => {
   // secondary title: English in JP/KO mode, Japanese in EN mode
+  if (jpTitles()) return "";
   const other = state.lang === "EN" ? s.title : s.titleEn;
   return other !== titleOf(s) ? other : "";
 };
@@ -578,7 +587,7 @@ function guess(id) {
   if (state.mode === "radio") { // Radio: the picked song plays now
     const song = state.playable.find((s) => s.id === id);
     closeOverlay("searchOverlay");
-    if (song) startRadio(song);
+    if (song) { lyricsReload(); startRadio(song); } // (so edits to data/lyrics.json show)
     return;
   }
   if (state.over || !ready()) return;
@@ -1075,7 +1084,8 @@ function renderFuseGraph() {
 // The next song is loaded while the current one plays.
 const RADIO_GAP = 1;
 const radio = { token: 0, empty: false, cur: null, next: null, src: null, startedAt: 0, pos: 0, playing: false, raf: 0, gapTimer: 0, history: [],
-  acctAt: 0, heard: 0, counted: false, session: 0, sessionSec: 0, repeat: false };
+  acctAt: 0, heard: 0, counted: false, session: 0, sessionSec: 0, repeat: false,
+  drag: null }; // drag: the progress bar is held (see the radioSeek handlers)
 
 // repeat on: this song plays again after it ends (and shows as the next song).
 // Off: a new next song is picked; the current one plays on until it ends.
@@ -1191,6 +1201,8 @@ function radioPlayFrom(pos) {
     radioStopSource();
     radio.pos = bounds.last;
     renderRadioSeek();
+    // ended while the progress bar is held: quiet, no next song; letting go plays from there
+    if (radio.drag?.token === radio.token) { radio.drag.ended = true; return; }
     if (radio.next && radio.next.song.id !== radio.cur.song.id) radioEject(); // folded: out it comes
     const token = radio.token;
     radio.gapTimer = setTimeout(() => { if (token === radio.token) startRadio(); }, RADIO_GAP * 1000);
@@ -1198,6 +1210,7 @@ function radioPlayFrom(pos) {
   let saved = performance.now(), last = -1e9;
   const tick = (now = performance.now()) => {
     radio.raf = requestAnimationFrame(tick);
+    lyricsTick();
     if (now - last < 120) return; // a whole song moves the bar a few pixels a second: ~8 redraws/s is plenty
     last = now;
     renderRadioSeek();
@@ -1207,7 +1220,7 @@ function radioPlayFrom(pos) {
 }
 function radioToggle() {
   if (!radio.cur) return;
-  if (radio.playing) { radio.pos = radioPos(); radioStopSource(); return; }
+  if (radio.playing) { radio.pos = radioPos(); radioStopSource(); renderRadioSeek(); return; }
   clearTimeout(radio.gapTimer);
   if (radio.pos >= radio.cur.bounds.last - 0.05) return startRadio(); // finished: go on to the next song
   radioPlayFrom(radio.pos);
@@ -1218,6 +1231,7 @@ function renderRadioMeta(song) {
 }
 function radioShow(song) {
   shut.shownId = song.id;
+  lyricsSong(song);
   $("radioJacketWrap").classList.remove("empty");
   $("radioFav").hidden = false;
   $("radioFav").dataset.id = song.id;
@@ -1238,6 +1252,7 @@ function renderRadio() {
 // Favorites chosen but none favorited: an empty jacket and a hint where to add some
 function radioEmpty() {
   shut.shownId = null;
+  lyricsSong(null);
   if (!radio.empty) { stopRadio(); radio.cur = null; radio.next = null; radio.empty = true; }
   $("radioPlay").classList.remove("loading");
   $("radioJacketWrap").classList.add("empty");
@@ -1248,14 +1263,70 @@ function radioEmpty() {
   $("radioDates").textContent = "";
   $("radioHint").textContent = "";
   $("radioKnob").style.left = "0%";
+  $("radioFill").style.width = "0%";
   $("radioCur").textContent = $("radioDur").textContent = "0:00";
+}
+// debug: the time in the audio file itself (the bar starts after the pause at the front), as data/lyrics.json has it
+// (the exe and the Android app have no debug mode: widget_app.py opens the page with ?nodebug, mobile.html is class "app")
+const CAN_DEBUG = !new URLSearchParams(location.search).has("nodebug") && !document.documentElement.classList.contains("app");
+const debugOn = () => CAN_DEBUG && localStorage.getItem(LS.debug) === "1";
+const fileTime = (s) => { const c = Math.floor(s * 100 + 1e-6); return `${(c / 100).toFixed(2)} (${Math.floor(c / 6000)}:${((c % 6000) / 100).toFixed(2).padStart(5, "0")})`; };
+function renderDebug() {
+  $("debugRow").hidden = !debugOn();
+  $("radioView").classList.toggle("debug", debugOn());
+  $("debugBtn").hidden = !CAN_DEBUG;
+  $("debugBtn").textContent = t(debugOn() ? "debugOn" : "debugOff");
+  $("debugBtn").setAttribute("aria-pressed", debugOn());
+  renderRadioSeek();
+}
+let debugTimer;
+async function debugReload() {
+  if (!radio.cur) return;
+  $("debugReload").disabled = true;
+  const bad = await lyricsReread(radio.cur.song);
+  $("debugReload").disabled = false;
+  debugSay(!bad ? t("debugDone") : bad === "?" ? t("debugFail") : t("debugBad", { n: bad }), bad ? 8000 : 2000);
+}
+function debugSay(text, ms) {
+  $("debugSaid").textContent = text;
+  clearTimeout(debugTimer);
+  debugTimer = setTimeout(() => { $("debugSaid").textContent = ""; }, ms);
+}
+// on to the next line marked "check": true (playing goes on from there, paused stays paused)
+function debugNext() {
+  const l = radio.cur && nextCheck(radioPos(), radio.cur.bounds.first);
+  if (!l) return;
+  radioSeekTo(l.from, radio.pos >= radio.cur.bounds.last - 0.05);
+  debugSay(t("debugLine", { n: l.n }), 5000);
+}
+async function debugTag() {
+  const ok = await lyricsTag($("debugTag").value);
+  if (!ok) debugSay(t("debugUnsaved"), 8000);
+}
+// on to the next song tagged Flagged, by ID (after the last, the first again); no other one: nothing happens
+async function debugFlagged() {
+  if (!radio.cur) return;
+  const token = radio.token, ids = state.playable.map((s) => s.id).sort((a, b) => a - b);
+  const id = await nextFlagged(ids, radio.cur.song.id);
+  if (id != null && token === radio.token) startRadio(state.byId.get(id));
+}
+// `ended`: the song was over (in the second before the next one), so it plays on from there
+function radioSeekTo(pos, ended) {
+  clearTimeout(radio.gapTimer);
+  if (radio.playing || ended) radioPlayFrom(pos);
+  else { radio.pos = pos; renderRadioSeek(); }
 }
 function renderRadioSeek() {
   if (!radio.cur) return;
-  const { first, last } = radio.cur.bounds, len = Math.max(0.001, last - first), p = radioPos() - first;
-  $("radioKnob").style.left = Math.max(0, Math.min(1, p / len)) * 100 + "%";
+  const d = radio.drag?.token === radio.token && radio.drag.pos != null ? radio.drag : null; // being dragged
+  const { first, last } = radio.cur.bounds, len = Math.max(0.001, last - first), p = (d ? d.pos : radioPos()) - first;
+  const at = (x) => Math.max(0, Math.min(1, x / len)) * 100 + "%";
+  $("radioKnob").style.left = at(p);
+  $("radioFill").style.width = at(radioPos() - first); // the played part: stays with the song while the knob is dragged
   $("radioCur").textContent = fmt(Math.max(0, p));
   $("radioDur").textContent = fmt(len);
+  if (debugOn()) { $("debugId").textContent = "ID " + radio.cur.song.id; $("debugTime").textContent = fileTime(p + first); }
+  lyricsTick();
 }
 
 /* ---------- Radio: folded away ---------- */
@@ -1715,6 +1786,11 @@ function showStats() {
   $("fuseNums").innerHTML = [t("runs"), t("bestRun"), t("avgRun")]
     .map((l, i) => `<div><b>${fn[i]}<i class="fz-sep">/</i><em class="fz-hard">${fh[i]}</em></b><span>${l}</span></div>`).join("");
   $("statsOverlay").hidden = false;
+  lyricsCount(state.songs.map((s) => s.id)).then(({ ready, check, total }) => {
+    const p = total ? Math.floor((ready / total) * 1000) / 10 : 0; // (rounded down: 100% only when it's all of them)
+    $("lyrNums").innerHTML = [[t("lyrReady"), `${ready}<i class="fz-sep">/</i>${total}`], [t("lyrDone"), p + "%"], [t("lyrCheck"), check]]
+      .map(([l, v]) => `<div><b>${v}</b><span>${l}</span></div>`).join("");
+  });
 }
 
 function closeOverlay(id) {
@@ -1825,14 +1901,47 @@ function bind() {
   $("radioFold").onclick = () => (shut.on ? radioOpen() : radioShut());
   $("radioFav").innerHTML = HEART;
   $("radioFav").onclick = () => favClick($("radioFav"));
-  $("radioSeek").onclick = (e) => {
-    if (!radio.cur) return;
-    const r = e.currentTarget.getBoundingClientRect(), { first, last } = radio.cur.bounds;
-    const pos = first + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (last - first);
-    clearTimeout(radio.gapTimer);
-    if (radio.playing) radioPlayFrom(pos);
-    else { radio.pos = pos; renderRadioSeek(); }
+  // Radio's progress bar: pressing does nothing yet. Dragging moves the knob (and time) with the
+  // pointer while the song plays on; if it ends meanwhile it just goes quiet (no next song). Letting
+  // go, moved or not, puts the song there (and plays it, if it was playing). So the very start is
+  // easy to reach: drag past the left end and let go.
+  const seekAt = (e) => {
+    const r = $("radioSeek").getBoundingClientRect(), { first, last } = radio.cur.bounds;
+    return first + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (last - first);
   };
+  const seekBar = $("radioSeek");
+  seekBar.addEventListener("pointerdown", (e) => {
+    if (!radio.cur || radio.drag || e.button !== 0) return;
+    e.preventDefault();
+    try { seekBar.setPointerCapture(e.pointerId); } catch {} // keeps following outside the bar
+    // pressed in the second between two songs: as if it ended while held (the next song waits)
+    const ended = !radio.playing && radio.pos >= radio.cur.bounds.last - 0.05;
+    if (ended) clearTimeout(radio.gapTimer);
+    radio.drag = { id: e.pointerId, token: radio.token, pos: null, ended, x: e.clientX, y: e.clientY };
+  });
+  seekBar.addEventListener("pointermove", (e) => {
+    const d = radio.drag;
+    if (!d || d.id !== e.pointerId || d.token !== radio.token) return;
+    // a hand never presses perfectly still: it only counts as dragging once it has moved a little
+    if (d.pos == null && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return;
+    d.pos = seekAt(e);
+    renderRadioSeek();
+  });
+  seekBar.addEventListener("pointerup", (e) => {
+    const d = radio.drag;
+    if (!d || d.id !== e.pointerId) return;
+    radio.drag = null;
+    if (d.token !== radio.token || !radio.cur) return renderRadioSeek(); // another song started meanwhile
+    radioSeekTo(seekAt(e), d.ended);
+  });
+  // the press was taken away (not let go): nothing moves; a song that ended meanwhile goes on to the next
+  seekBar.addEventListener("pointercancel", (e) => {
+    const d = radio.drag;
+    if (!d || d.id !== e.pointerId) return;
+    radio.drag = null;
+    renderRadioSeek();
+    if (d.ended && d.token === radio.token) startRadio();
+  });
   // the widget doesn't ask once the round is over (its popups would get in the way); mid-round it still does
   const askLeave = () => !(document.documentElement.classList.contains("widget") && state.over);
   $("newGameBtn").onclick = () => {
@@ -1885,10 +1994,15 @@ function bind() {
   };
   $("statsBtn").onclick = showStats;
   $("resetStats").onclick = () => { if (confirm(t("confirmReset"))) { localStorage.removeItem(LS.stats); localStorage.removeItem(LS.survival); localStorage.removeItem(LS.statsDouble); localStorage.removeItem(LS.fuse); localStorage.removeItem(LS.fuseHard); localStorage.removeItem(LS.radio); showStats(); } };
-  $("langBtn").onclick = () => {
-    state.lang = LANGS[(LANGS.indexOf(state.lang) + 1) % LANGS.length];
-    localStorage.setItem(LS.lang, state.lang);
-    applyStaticText();
+  const toggleDebug = () => { if (!CAN_DEBUG) return; localStorage.setItem(LS.debug, debugOn() ? "0" : "1"); renderDebug(); };
+  $("debugBtn").onclick = toggleDebug;
+  addEventListener("toggledebug", toggleDebug); // (the widget's right-click menu)
+  $("debugReload").onclick = debugReload;
+  $("debugCheck").onclick = debugNext;
+  $("debugTag").onchange = debugTag;
+  $("debugFlag").onclick = debugFlagged;
+  renderDebug();
+  const redraw = () => { // everything with words or song titles on it
     render();
     if (!$("statsOverlay").hidden) showStats();
     if (!$("searchOverlay").hidden) renderResults();
@@ -1900,6 +2014,15 @@ function bind() {
     if (isFuse()) { renderFuseClock(); if (fuse.choices.length) renderFuseChoices(); }
     if (state.mode === "radio") renderRadio();
   };
+  $("langBtn").onclick = () => {
+    state.lang = LANGS[(LANGS.indexOf(state.lang) + 1) % LANGS.length];
+    localStorage.setItem(LS.lang, state.lang);
+    applyStaticText();
+    renderDebug();
+    redraw();
+    lyricsLang();
+  };
+  addEventListener("jptitles", () => { if (state.songs.length) redraw(); }); // (not loaded yet: they're drawn right the first time)
 
   // close overlays by clicking the backdrop / close buttons
   // (a press that starts inside the popup and is let go over the backdrop, e.g. a drag, doesn't count).
@@ -1910,6 +2033,7 @@ function bind() {
     $(id).addEventListener("click", (e) => { if (e.target.id === id && downOnBackdrop) closeOverlay(id); downOnBackdrop = false; });
   }
   document.querySelectorAll("[data-close]").forEach((b) => (b.onclick = () => closeOverlay(b.dataset.close)));
+  initLyrics({ $, esc, lang: () => state.lang, pos: radioPos, cur: () => radio.cur });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") ["searchOverlay", "statsOverlay", "modeOverlay"].forEach(closeOverlay);
     const overlayOpen = ["searchOverlay", "statsOverlay", "modeOverlay", "resultOverlay"].some((id) => !$(id).hidden);
@@ -2054,7 +2178,7 @@ function startViz() {
 
 /* ---------- version ---------- */
 // major . features & game modes . bug fixes & patches
-const VERSION = "1.17.0";
+const VERSION = "1.24.1";
 // 1.3.0  English UI text and song titles refined
 // 1.3.1  Radio: song picker closes with an X
 // 1.3.2  Song picker closes with an X in every mode
@@ -2104,6 +2228,39 @@ const VERSION = "1.17.0";
 // 1.16.1 Radio's fold button sits at the card's bottom (^ / v, also when folded); widget: folding starts from a stretched card's real height, no side bars while folding or folded, unit and volume pop-ups aren't cut off when folded; in Glass, Radio's parts no longer show over the top bar while folding
 // 1.16.2 On a narrow screen (or widget) the mode tag shows only the unit's icon, not the mode's name; the tag's little arrow is gone
 // 1.17.0 Narrowest screens / widget: the top bar stays on one line; no language button, and New Game, Game mode and Stats move into a menu (three lines) that drops down
+// 1.17.1 Widget: resizing while Radio is folded is taken into account, so unfolding opens straight to the right size (no jump at the end)
+// 1.17.2 Radio's progress bar: press, drag (the song plays on; if it ends it waits quietly) and let go to move the song there
+// 1.17.3 Radio's progress bar fills in blue up to the knob; a press only becomes a drag once the pointer moves a little
+// 1.18.0 Widget: no largest size any more; on a big card the pictures (also in the song list) grow with it, and the text and buttons go one step bigger
+// 1.19.0 Radio: lyrics that follow the song (line before, now, next) in the singers' colours, with romaji / Hangul pronunciation; made in the new Lyrics editor
+// 1.20.0 Lyrics: no editor any more; scripts/time-lyrics.py times them from the audio, all in data/lyrics.json; Radio says when a song has no lyrics or they need a check (click: they're right), Stats counts how many are ready
+// 1.20.1 Lyrics: scripts/get-lyrics.py gets and times every song's; the romaji is compared between two wikis, and marked to check if it doesn't fit the kana
+// 1.20.2 Lyrics: where the two wikis' romaji differ, the Vocaloid Lyrics Wiki's is used (was Sekaipedia's, which has typos)
+// 1.20.3 Lyrics: get-lyrics.py no longer crashes on a wiki link with Japanese characters in it
+// 1.20.4 Lyrics: time-lyrics.py splits songs with lots of words in a short time instead of failing to time them
+// 1.20.5 Lyrics: songs sung in English get their lyrics too (the wiki has them in another column)
+// 1.20.6 Lyrics: the wiki's styling code for furigana no longer ends up in the text
+// 1.20.7 Lyrics: romaji inside single quotes is put into Hangul too
+// 1.20.8 Lyrics: a list of loanwords with their own Korean spelling (konpurekkusu -> 콤플렉스)
+// 1.21.0 Widget: right-click > Japanese titles only: songs show their original title in every language
+// 1.21.1 Lyrics: picking a song from the list reads data/lyrics.json again, so edits show without a reload
+// 1.21.2 The browser always checks for newer app files, so an update never mixes old and new ones
+// 1.21.3 Lyrics: the list of loanwords has English too (kukkii -> cookie / 쿠키, konpurekkusu -> complex / 콤플렉스)
+// 1.21.4 Lyrics: ん isn't spaced from the word before it any more (iru nda -> irunda, 이룬다)
+// 1.21.5 Lyrics: the same for the small っ (da tte -> datte, 닷테)
+// 1.21.6 Lyrics: in Korean, a っ with nothing before it is a tense letter (" tte -> 떼, was 읏테)
+// 1.21.7 Lyrics: fikushon -> fiction / 픽션
+// 1.22.0 Lyrics: katakana loanwords are shown as the word itself in English and Korean (data/loanwords.json, about 1,400 words)
+// 1.22.1 Lyrics: the particles ga, wo, ni, to, no and wa are written onto the word before them (kimi ga -> kimiga, 키미가)
+// 1.22.2 Lyrics: so are mo, de, na, ka, e, ya, shi, yo, da, ne, sa, ja, ze and zo
+// 1.22.3 Lyrics: and the longer ones: kara, made, dake, desu, nante, kedo, darou... (sekai kara -> sekaikara)
+// 1.23.0 Debug setting (Stats, or the widget's right-click menu): Radio shows the time in the audio file, front pause included, and a button that reads data/lyrics.json again
+// 1.23.1 Debug: a button that jumps to the next lyric line marked "check": true (a second before it), and the song's ID
+// 1.23.2 Radio: dragging the progress bar's knob leaves the blue line with the song, until you let go
+// 1.23.3 Lyrics: a loanword right after a verb ending in katakana is found too (叫ベベベノム); romaji that had slipped a line in songs 145 and 505 put back; invisible characters from the wiki removed (nom + u -> nomu, 노무)
+// 1.23.4 Lyrics: romaji that was on the wrong row, cut off or misspelt put right in 33 songs (data/lyrics.json)
+// 1.24.0 Debug: each song's lyrics are tagged Check lyrics, Verified (takes the "check" marks out of data/lyrics.json) or Flagged, and a button goes to the next flagged song; outside debug Radio no longer says they need a check
+// 1.24.1 The exe and the Android app have no debug mode; the exe has the lyrics packed in (data/lyrics.json next to it is used first)
 
 /* ---------- boot ---------- */
 async function init() {

@@ -1,6 +1,6 @@
 // Desktop widget (widget.html, opened by widget.pyw): the game card in a frameless window.
 // - drag anywhere on the card that isn't a control to move the window
-// - right-click: version, resize, reset size, always on top, side bars, close (the menu stays one size)
+// - right-click: version, resize, reset size, always on top, side bars, skins, Japanese titles only, debug, close (the menu stays one size)
 // - resize: edges and corners stretch the card like any window (narrower/shorter packs it tighter);
 //   Ctrl + mouse wheel zooms everything (never below the default size)
 // - side bars grow outward from the card's left and right edges with the music
@@ -19,20 +19,26 @@ const BAR_MAX_LEN = 66;  // longest a side bar gets (at the default size); short
 // Size limits. Text never gets smaller than at the default size: zooming only goes up from it, and
 // stretching never scales text (it only packs things tighter). The card can't get narrower than
 // MIN_W (every mode and language still fits) or shorter than its content packed as tight as it goes.
-const DEFAULT_SCALE = 0.85, MAX_SCALE = 1.6;
-const MIN_W = 300, MAX_W = 1000, MAX_H = 1400; // CSS px of the card
+// There's no largest size: the card can be stretched as far as you like (zoom stops at WebView2's own 5x).
+const DEFAULT_SCALE = 0.85, MAX_SCALE = 5;
+const MIN_W = 300; // CSS px of the card
+// a card at least this big gets the bigger text and buttons: one step, no more however big it gets
+const BIG_W = 560, BIG_H = 800;
 const LS_KEY = "pjskw-settings";
 // scale: zoom of everything; w/h: the card's own size before zoom (h null = as tall as its content)
 // glass: see-through skin (only the text, controls, pictures and edges show); cd: round spinning jacket
-const S = { scale: 0.85, w: 620, h: null, onTop: false, bars: true, glass: false, cd: false, ...JSON.parse(localStorage.getItem(LS_KEY) || "{}") };
+// jp: songs show only their original Japanese title, whatever the language (app.js reads __jpTitles)
+const S = { scale: 0.85, w: 620, h: null, onTop: false, bars: true, glass: false, cd: false, jp: false, ...JSON.parse(localStorage.getItem(LS_KEY) || "{}") };
 S.scale = Math.min(MAX_SCALE, Math.max(DEFAULT_SCALE, S.scale));
-S.w = Math.min(MAX_W, Math.max(MIN_W, S.w));
+S.w = Math.max(MIN_W, S.w);
 const saveS = () => localStorage.setItem(LS_KEY, JSON.stringify(S));
+const applyTitles = () => { window.__jpTitles = S.jp; dispatchEvent(new Event("jptitles")); };
+if (S.jp) applyTitles();
 
 const T = {
-  EN: { resize: "Resize", top: "Always on top", bars: "Side music bars", reset: "Reset size", close: "Close widget", glass: "Glass skin", cd: "CD jacket" },
-  JP: { resize: "サイズ変更", top: "常に手前に表示", bars: "サイドの音楽バー", reset: "サイズをリセット", close: "ウィジェットを閉じる", glass: "ガラススキン", cd: "CDジャケット" },
-  KO: { resize: "크기 조절", top: "항상 위에 표시", bars: "양옆 음악 막대", reset: "크기 초기화", close: "위젯 닫기", glass: "유리 스킨", cd: "CD 재킷" },
+  EN: { resize: "Resize", top: "Always on top", bars: "Side music bars", reset: "Reset size", close: "Close widget", glass: "Glass skin", cd: "CD jacket", jp: "Japanese titles only", debug: "Debug" },
+  JP: { resize: "サイズ変更", top: "常に手前に表示", bars: "サイドの音楽バー", reset: "サイズをリセット", close: "ウィジェットを閉じる", glass: "ガラススキン", cd: "CDジャケット", jp: "曲名は日本語のみ", debug: "デバッグ" },
+  KO: { resize: "크기 조절", top: "항상 위에 표시", bars: "양옆 음악 막대", reset: "크기 초기화", close: "위젯 닫기", glass: "유리 스킨", cd: "CD 재킷", jp: "일본어 제목만 표시", debug: "디버그" },
 };
 const tr = (k) => (T[localStorage.getItem("pjskh-lang")] || T.EN)[k];
 
@@ -73,10 +79,14 @@ const radioClip = (el) => (folded() && el.closest("#radioView") ? document.getEl
 const clipArgs = (c) => (c ? ["clip", c.left, c.top, c.width, c.height] : []);
 const natural = (sq) => { card.style.setProperty("--sq", sq); return card.offsetHeight; };
 const minCardH = () => { // the card packed as tight as it goes, in the current mode
-  const st = card.style, h0 = st.height, sq0 = st.getPropertyValue("--sq");
-  st.height = "auto";
+  const st = card.style, h0 = st.height, sq0 = st.getPropertyValue("--sq"), jk0 = st.getPropertyValue("--jk");
+  const root = document.documentElement.classList, big = root.contains("big");
+  const lyr = card.classList.contains("lyr");
+  root.remove("big"); card.classList.remove("lyr"); // (a card that short has the normal text, no lyrics)
+  st.height = "auto"; st.setProperty("--jk", "0px");
   const h = natural(1);
-  st.height = h0; st.setProperty("--sq", sq0);
+  root.toggle("big", big); card.classList.toggle("lyr", lyr);
+  st.height = h0; st.setProperty("--sq", sq0); st.setProperty("--jk", jk0);
   return h;
 };
 /* ---------- the card's height: packed tighter or spread out to match S.h ---------- */
@@ -84,14 +94,43 @@ function applyHeight() {
   const st = card.style;
   st.height = "auto";
   st.setProperty("--set-h", S.h ? S.h + "px" : "0px"); // Radio unfolds back to this (app.js)
-  if (folded()) return; // Radio folded (or folding / unfolding): only as tall as it is right now
+  if (folded()) { // Radio folded (or folding / unfolding): only as tall as it is right now
+    // ...but the open layout is still fitted to the widget's size now (the width may have changed
+    // since it folded), so unfolding opens to the right size: measured with it open for a moment
+    const v = document.getElementById("radioView");
+    if (v.classList.contains("anim")) return; // moving: fitted when it stops
+    const cls = v.className;
+    v.classList.remove("shut", "peek");
+    fitOpen();
+    v.className = cls;
+    radioMO.takeRecords(); // (that wasn't a real fold or unfold)
+    st.height = "auto";
+    return;
+  }
+  fitOpen();
+}
+function fitOpen() {
+  const st = card.style;
+  const more = (px) => { st.setProperty("--jk", px + "px"); return card.offsetHeight; };
+  document.documentElement.classList.toggle("big", !!S.h && S.h >= BIG_H && S.w >= BIG_W);
+  st.setProperty("--jk", "0px");
+  // Radio's lyrics come before a bigger jacket: they show as soon as they fit under one a bit smaller than normal
+  const lyr = !!S.h && card.dataset.view === "radio" && !$("radioLyrics").hidden;
+  if (card.classList.contains("lyr") !== lyr) card.classList.toggle("lyr", lyr);
+  if (lyr && natural(0.4) > S.h) card.classList.remove("lyr");
   if (!S.h) { natural(0); return; }
   // --sq: -1 roomy .. 0 normal .. 1 tightest; use the roomiest that still fits
   if (natural(1) > S.h) return; // can't get that short: as tight as it goes, and the card stays taller
   let lo = -1, hi = 1;          // natural(hi) always fits
   if (natural(-1) <= S.h) hi = -1;
   else for (let i = 0; i < 8; i++) { const mid = (lo + hi) / 2; if (natural(mid) <= S.h) hi = mid; else lo = mid; }
-  natural(hi);
+  const left = S.h - natural(hi);
+  // --jk: as roomy as it goes and there's still height left: the pictures grow into it
+  if (hi === -1 && left > 0 && more(left) > S.h) {
+    let a = 0, b = left; // more(a) always fits
+    for (let i = 0; i < 8; i++) { const mid = (a + b) / 2; if (more(mid) <= S.h) a = mid; else b = mid; }
+    more(a);
+  }
   st.height = S.h + "px";
 }
 
@@ -119,6 +158,7 @@ function fit(anchor) {
 async function place({ right = false, bottom = false } = {}) {
   const root = document.documentElement.style;
   root.setProperty("--cw", S.w + "px");
+  document.documentElement.classList.toggle("wide", S.w > 620); // (the song picker: more or bigger columns)
   applyHeight();
   const m = wantMargin(), ch = cardH(), u = unit();
   root.setProperty("--m", m + "px");
@@ -160,10 +200,12 @@ async function place({ right = false, bottom = false } = {}) {
 const ro = new ResizeObserver(() => fit());
 ro.observe(card);
 for (const el of card.children) ro.observe(el);
+ro.observe(document.getElementById("radioTitle")); // one line or two: the jacket takes what's left
 document.querySelectorAll(".overlay, .overlay .panel").forEach((el) => ro.observe(el));
 new MutationObserver(() => fit()).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
 // Radio folding away / unfolding (the card goes back to its set height when it's open again)
-new MutationObserver(() => fit()).observe(document.getElementById("radioView"), { attributes: true, attributeFilter: ["class"] });
+const radioMO = new MutationObserver(() => fit());
+radioMO.observe(document.getElementById("radioView"), { attributes: true, attributeFilter: ["class"] });
 // the menu drop-down (narrowest card) may hang below a folded Radio card: the window makes room
 new MutationObserver(() => fit()).observe(document.getElementById("menuWrap"), { attributes: true, attributeFilter: ["class"] });
 
@@ -192,6 +234,8 @@ function renderMenu() {
     <button data-act="bars" class="${S.bars ? "on" : ""}"><span class="w-check"></span>${tr("bars")}</button>
     <button data-act="glass" class="${S.glass ? "on" : ""}"><span class="w-check"></span>${tr("glass")}</button>
     <button data-act="cd" class="${S.cd ? "on" : ""}"><span class="w-check"></span>${tr("cd")}</button>
+    <button data-act="jp" class="${S.jp ? "on" : ""}"><span class="w-check"></span>${tr("jp")}</button>
+    ${$("debugBtn").hidden ? "" : `<button data-act="debug" class="${$("debugRow").hidden ? "" : "on"}"><span class="w-check"></span>${tr("debug")}</button>`}
     <hr />
     <button data-act="close" class="w-close"><span class="w-ic">✕</span>${tr("close")}</button>`;
 }
@@ -237,6 +281,8 @@ menu.onclick = async (e) => {
   if (act === "top") { S.onTop = !S.onTop; saveS(); api.set_on_top(S.onTop); }
   if (act === "bars") { S.bars = !S.bars; saveS(); fit(); }
   if (act === "glass" || act === "cd") { S[act] = !S[act]; saveS(); applySkin(); }
+  if (act === "jp") { S.jp = !S.jp; saveS(); applyTitles(); fit(); }
+  if (act === "debug") dispatchEvent(new Event("toggledebug")); // (app.js keeps it)
   if (act === "close") { api.save(); api.close(); }
 };
 
@@ -290,8 +336,9 @@ async function rzPump(d) {
     const [x, y] = await api.cursor();
     const dx = x - d.start[0], dy = y - d.start[1]; // screen px
     const sx = d.c.includes("l") ? -1 : 1, sy = d.c.includes("t") ? -1 : 1;
-    if (d.c !== "t" && d.c !== "b") S.w = Math.round(Math.min(MAX_W, Math.max(MIN_W, d.w0 + (sx * dx) / (d.z0 * k))));
-    if (d.c !== "l" && d.c !== "r") S.h = Math.round(Math.min(MAX_H, Math.max(d.minH, d.h0 + (sy * dy) / (d.z0 * k))));
+    if (d.c !== "t" && d.c !== "b") S.w = Math.round(Math.max(MIN_W, d.w0 + (sx * dx) / (d.z0 * k)));
+    // (folded Radio: the card is only its top bar, so only the width changes)
+    if (d.c !== "l" && d.c !== "r" && !folded()) S.h = Math.round(Math.max(d.minH, d.h0 + (sy * dy) / (d.z0 * k)));
     await fit({ right: d.right, bottom: d.bottom });
   }
   d.busy = false;
@@ -435,6 +482,7 @@ function glassParts() {
   const solids = [], texts = [], solid = new Set();
   for (const el of card.querySelectorAll("*")) {
     if (el.closest(".w-rz")) continue;
+    if (el.parentElement.closest(".radio-lyrics")) continue; // the strip is one solid piece; its lines move inside it
     // inside something already drawn: shows with it (unless it sticks out, like the seek bar's knob)
     let a = el.parentElement, covered = false;
     for (; a && a !== card; a = a.parentElement) if (solid.has(a)) { covered = true; break; }

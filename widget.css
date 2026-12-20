@@ -47,7 +47,7 @@ html.widget .res-songs.fuse-list { max-height: 300px; }     /* which grows with 
   /* Fuse: title and unit go under the picture instead of beside it */
   .fuse-choice { flex-direction: column; justify-content: flex-start; text-align: center; gap: 6px; padding: 8px 6px; }
   .fc-meta { align-items: center; width: 100%; }
-  html.widget .fuse-choice img { width: max(calc(88px - 34px * max(var(--sq), 0)), min(calc(88px - 34px * var(--sq)), 34cqw)); }
+  html.widget .fuse-choice img { width: max(calc(88px - 34px * max(var(--sq), 0)), min(calc(88px - 34px * var(--sq) + var(--jk)), 34cqw)); }
 }
 @container card (max-width: 340px) {
   #langBtn { display: none; }
@@ -72,13 +72,42 @@ html.widget .res-songs.fuse-list { max-height: 300px; }     /* which grows with 
 }
 /* ...and shorter packs things tighter, taller spreads them out. --sq goes from -1 (roomy)
    through 0 (normal) to 1 (tightest); widget.js picks it so the card fits the chosen height */
-html.widget .card { --sq: 0; padding-top: calc(16px - 6px * var(--sq)); padding-bottom: calc(18px - 8px * var(--sq)); }
+html.widget .card { --sq: 0; --jk: 0px; padding-top: calc(16px - 6px * var(--sq)); padding-bottom: calc(18px - 8px * var(--sq)); }
 html.widget .radio { margin-top: calc(14px - 8px * var(--sq)); }
 /* pictures grow with spare height only until they reach the card's sides; after that the extra
    height stays empty at the bottom (max(): shrinking for a short card is never limited by this) */
 html.widget .radio-jacket {
-  width: max(calc(220px * (1 - .55 * max(var(--sq), 0))), min(calc(220px * (1 - .55 * var(--sq))), 100%));
+  width: max(calc(220px * (1 - .55 * max(var(--sq), 0))), min(calc(220px * (1 - .55 * var(--sq)) + var(--jk)), 100%));
 }
+/* the progress bar stays as wide as a grown jacket */
+html.widget .radio-seek-wrap { max-width: max(420px, calc(341px + var(--jk))); }
+/* lyrics: widget.js shows them once the card is tall enough (.lyr), before the jacket grows */
+html.widget .radio-lyrics, html.widget .radio-lyrics:not([hidden]) { display: none; }
+html.widget .card.lyr .radio-lyrics:not([hidden]) { display: block; flex: none; max-width: max(620px, calc(341px + var(--jk))); }
+/* a big card (BIG_W x BIG_H in widget.js): all text (it's sized in rem) and the buttons go one step
+   up, once; past that only the pictures keep growing (--jk: spare height, see fitOpen()) */
+html.widget.big { font-size: 20px; }
+html.widget.big .w-menu { font-size: 13.6px; } /* the right-click menu stays one size */
+html.widget.big .radio-controls { max-width: 520px; }
+html.widget.big .radio-controls .icon-btn.round { width: 56px; height: 56px; }
+html.widget.big .radio-controls .icon-btn svg { width: 27px; height: 27px; }
+html.widget.big .play-btn.radio-play { width: 90px; height: 90px; }
+html.widget.big .play-btn.radio-play svg { width: 42px; height: 42px; }
+html.widget.big .panel:not(.mode-panel) { max-width: 600px; }
+html.widget.big .res-jacket:not(.radio-jacket) { width: 300px; }
+/* the song picker grows with the card too: a wider panel, a taller list, and bigger jackets in it
+   (--cell: grid, --thumb: list), going by the card's width and height, whichever is tighter */
+html.widget .search-panel.search-panel { max-width: max(480px, calc(var(--cw, 620px) - 140px)); }
+html.widget.big .search-panel.search-panel { max-width: max(600px, calc(var(--cw, 620px) - 140px)); }
+html.widget .search-panel .results {
+  max-height: max(340px, calc(var(--chh, 500px) - 270px));
+  --cell: min(calc(var(--cw, 620px) * .155), max(calc(var(--chh, 500px) * .2), 88px));
+  --thumb: max(48px, min(calc(var(--cw, 620px) * .077), calc(var(--chh, 500px) * .085)));
+}
+html.widget.wide .results.grid { grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr)); }
+html.widget .search-panel .results:not(.grid) img { width: var(--thumb); height: var(--thumb); }
+html.widget.big .search-panel .results { --thumb: max(62px, min(calc(var(--cw, 620px) * .077), calc(var(--chh, 500px) * .085))); }
+html.widget.big .search-panel .group-chip { width: 50px; height: 50px; } /* (not in the unit pop-up: it would not fit the card) */
 /* Radio on a card stretched taller than it needs: Radio's part takes the extra room, so the fold
    button sits at the card's bottom and folding starts from the card's real height */
 html.widget .card[data-view="radio"] { display: flex; flex-direction: column; }
@@ -96,7 +125,7 @@ html.widget .radio-title { margin-top: calc(12px - 6px * var(--sq)); }
 html.widget .player { margin-block: calc(14px - 8px * var(--sq)) calc(12px - 6px * var(--sq)); }
 html.widget .player .play-btn { width: calc(88px - 26px * var(--sq)); height: calc(88px - 26px * var(--sq)); }
 html.widget .attempts { gap: calc(6px - 3px * var(--sq)); margin-top: calc(12px - 6px * var(--sq)); }
-html.widget .attempts li { height: calc(34px - 8px * var(--sq)); }
+html.widget .attempts li { height: calc(34px - 8px * var(--sq) + min(var(--jk) * .1, 22px)); }
 /* the Fuse 3-2-1 countdown always fits: the stage stays tall enough for the number at its
    biggest, and the number grows by itself instead of the whole white cover (which would stick
    out of the card, where the widget is cut off) */
@@ -106,9 +135,13 @@ html.widget .fuse-count.pop { animation: w-count-pop 1s ease-out; }
 @keyframes w-count-pop { from { font-size: 7rem; opacity: .3; } 30% { font-size: 5rem; opacity: 1; } }
 html.widget .fuse-choice { min-height: calc(108px - 40px * var(--sq)); }
 html.widget .fuse-choice img {
-  width: max(calc(88px - 34px * max(var(--sq), 0)), min(calc(88px - 34px * var(--sq)), 18cqw));
+  width: max(calc(88px - 34px * max(var(--sq), 0)), min(calc(88px - 34px * var(--sq) + var(--jk)), 18cqw));
   height: auto; aspect-ratio: 1;
 }
+/* big card: the title goes under the picture, so the picture can fill the card's height */
+html.widget.big .fuse-choice { flex-direction: column; justify-content: center; text-align: center; gap: 8px; padding: 10px 8px; }
+html.widget.big .fc-meta { align-items: center; width: 100%; }
+html.widget.big .fuse-choice img { width: min(calc(88px - 34px * var(--sq) + var(--jk)), 40cqw); }
 
 /* side bars: grow outward from the card's edges (widget.js) */
 .wbars { position: fixed; pointer-events: none; overflow: hidden; contain: strict; }

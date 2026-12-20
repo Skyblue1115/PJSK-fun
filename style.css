@@ -197,6 +197,9 @@ button:disabled { cursor: default; opacity: .5; }
 .seek-mute { position: absolute; top: 0; bottom: 0; background: #555a6e; border-radius: 3px; }
 .seek-knob { position: absolute; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #fff; border: 3px solid var(--blue); left: 0; }
 .seek-knob.in-heard { background: var(--heard); }
+/* Radio: the part already played, a lighter blue than the knob's ring, rounded at both ends */
+.seek-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: 3px; background: #6f95f6; pointer-events: none; }
+#radioSeek { touch-action: none; } /* dragging it on a touch screen doesn't scroll the page */
 .seek-times { width: 100%; display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
 .res-player .ic-play { margin-left: 3px; }
 .res-player svg { width: 22px; height: 22px; }
@@ -452,7 +455,7 @@ button:disabled { cursor: default; opacity: .5; }
 .radio.shut { overflow: hidden; }
 .radio.shut:not(.anim) { height: 0; margin-top: 0; }
 /* shut: only the jacket and the song's name and details come out when the song changes */
-.radio.shut.peek :is(.radio-seek-wrap, .radio-controls, #radioHint) { display: none; }
+.radio.shut.peek :is(.radio-seek-wrap, .radio-controls, #radioHint, .radio-lyrics) { display: none; }
 .radio.shut .fav-heart { display: none; }
 /* the fold button: centred at the very bottom of the card, open or folded (it turns to point down) */
 .radio-fold { display: none; }
@@ -482,6 +485,41 @@ button:disabled { cursor: default; opacity: .5; }
 .radio-controls .icon-btn svg { width: 22px; height: 22px; }
 .play-btn.radio-play { width: 72px; height: 72px; }
 .play-btn.radio-play svg { width: 34px; height: 34px; }
+
+/* Radio's lyrics (lyrics.js): a dark strip, so the singers' light colours read well. Three lines show:
+   --lh is one line's height (two rows of text in EN / KO: pronunciation over the original) */
+.radio-lyrics {
+  display: none; width: 100%; max-width: 620px; margin-top: 12px; padding: 8px 14px; border-radius: 16px;
+  background: linear-gradient(180deg, #1b2150, #262b5e); --lh: 2.1rem; overflow: hidden; text-align: center;
+}
+.radio-lyrics.two { --lh: 3.1rem; }
+@media (min-height: 820px) { .radio-lyrics:not([hidden]) { display: block; } }
+.radio-lyrics { height: calc(var(--lh) * 3 + 16px); clip-path: inset(0 round 16px); }
+.lyr-track { transition: transform .35s cubic-bezier(.3, .7, .3, 1); }
+.lyr-line { height: var(--lh); display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: scale(.86); transition: opacity .35s, transform .35s; }
+.lyr-line.near { opacity: .75; }
+.lyr-line.now { opacity: 1; transform: none; }
+.lyr-row { line-height: 1.3; white-space: pre; }
+.lyr-main { font-size: 1.15rem; font-weight: 700; }
+.lyr-sub { font-size: .82rem; font-weight: 600; }
+.lyr-in { position: relative; display: inline-block; color: rgba(255, 255, 255, .42); }
+.lyr-fill { position: absolute; left: 0; top: 0; clip-path: inset(0 100% 0 0); }
+.lyr-fill > span { background-clip: text; -webkit-background-clip: text; color: transparent; }
+.lyr-line.check .lyr-in::before { content: ""; position: absolute; right: calc(100% + 8px); top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: #ffb020; } /* timing may be off */
+.lyr-line.check .lyr-sub .lyr-in::before, .radio:not(.debug) .lyr-line.check .lyr-in::before { display: none; } /* (only in debug) */
+/* debug: the time in the file, and reading data/lyrics.json again */
+.debug-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px 8px; margin-top: 4px; font-size: .75rem; color: var(--muted); }
+.debug-row[hidden], .debug-row [hidden] { display: none; }
+.debug-row b { flex: none; color: var(--blue); font-size: .85rem; font-variant-numeric: tabular-nums; }
+.debug-row select { flex: none; padding: 2px 6px; border-radius: 10px; border: 1px solid; font: inherit; font-weight: 600; cursor: pointer; }
+.debug-row select.check { color: #b36b00; background: #fff3d9; }
+.debug-row select.verified { color: #1d7a56; background: #e6f8f0; }
+.debug-row select.flagged { color: #c0304f; background: #ffecf0; }
+.debug-row option { color: #333; background: #fff; }
+.debug-row span { flex: 1; min-width: 0; text-align: right; }
+.debug-row button { flex: none; white-space: nowrap; padding: 2px 10px; border-radius: 10px; border: 1px solid var(--line); color: var(--blue); font-size: .75rem; font-weight: 600; cursor: pointer; }
+/* no lyrics / not timed, between the two times */
+.lyr-state { font-size: .72rem; font-weight: 600; color: var(--muted); opacity: .7; padding: 0 8px; border-radius: 8px; cursor: default; }
 
 /* volume: speaker button, slider drops down on hover */
 .vol-wrap { position: relative; }
@@ -641,7 +679,9 @@ button.mode-tag { font-family: inherit; cursor: default; }
 /* Radio stats: listening time ("1h 5m / 12h 30m") gets twice the room of the other two */
 #radioNums { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr); }
 /* times never split inside ("1h 5m" uses a no-break space); if both don't fit, it wraps at the slash */
-@media (max-width: 560px) { #radioNums b { font-size: 1rem; } }
+@media (max-width: 560px) { #radioNums b, #lyrNums b { font-size: 1rem; } }
+#lyrNums { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr); }
+#lyrNums b { white-space: nowrap; }
 
 /* ---------- favorites ---------- */
 /* jackets with a heart: the box keeps the jacket's size, the picture fills it */

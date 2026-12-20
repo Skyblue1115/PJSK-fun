@@ -29,7 +29,7 @@ FROZEN = getattr(sys, "frozen", False)
 BUNDLE = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
 # downloads, stats and logs: next to the exe (from source: this folder, same as widget.bat)
 HOME = os.path.dirname(sys.executable) if FROZEN else os.path.dirname(os.path.abspath(__file__))
-HOME_PATHS = (os.path.join("assets", "audio"), os.path.join("assets", "jacket"), os.path.join("data", "available.json"))
+HOME_PATHS = (os.path.join("assets", "audio"), os.path.join("assets", "jacket"), os.path.join("data", "available.json"), os.path.join("data", "lyrics.json"))
 
 AUDIO_URL = "https://storage.sekai.best/sekai-jp-assets/music/long/{0}/{0}.mp3"
 JACKET_URL = "https://storage.sekai.best/sekai-jp-assets/music/jacket/{0}/{0}.webp"
@@ -46,6 +46,7 @@ def load_module(name, filename):
 server = load_module("pjsk_server", "server.py")
 widget = load_module("pjsk_widget", "widget.pyw")
 server.LOG = os.path.join(HOME, "server.log")
+server.LYRICS = os.path.join(HOME, "data", "lyrics.json")
 widget.DATA = os.path.join(HOME, ".widget-data")
 widget.STATE = os.path.join(widget.DATA, "window.json")
 
@@ -161,7 +162,9 @@ class Handler(server.Handler):
         full = super().translate_path(path)  # under BUNDLE
         rel = os.path.relpath(full, BUNDLE)
         if any(rel == p or rel.startswith(p + os.sep) for p in HOME_PATHS):
-            return os.path.join(HOME, rel)
+            here = os.path.join(HOME, rel)
+            # no lyrics next to the exe: the ones packed into it
+            return full if rel == os.path.join("data", "lyrics.json") and not os.path.exists(here) else here
         return full
 
 
@@ -181,7 +184,7 @@ def start_server():
 def open_widget():
     api = widget.Api()
     win = webview.create_window(
-        "PJSK.fun", f"{widget.URL}/widget.html?v={int(time.time())}", js_api=api,
+        "PJSK.fun", f"{widget.URL}/widget.html?v={int(time.time())}{'&nodebug' if FROZEN else ''}", js_api=api,
         width=560, height=480, frameless=True, easy_drag=False, resizable=False,
         background_color="#000000", shadow=False,
     )

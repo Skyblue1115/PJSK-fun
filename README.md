@@ -1,6 +1,6 @@
 # PJSK.fun
 
-A Project Sekai song-guessing game (Heardle). Hear a clip, guess the song. There are several game modes plus a Radio mode.
+A Project Sekai song-guessing game (Heardle). Hear a clip, guess the song. There are several game modes plus a Radio mode, which shows the lyrics as they're sung (with romaji or Hangul, depending on the language).
 
 There are two ways to play:
 
@@ -30,7 +30,7 @@ After that it opens straight away and only fetches songs that are new.
 ### Using the widget
 
 - **Move it:** drag any empty part of it.
-- **Settings:** right-click to open settings. resize it, keep it on top of other windows, show or hide the side music bars, switch on the Glass mode or the CD jacket, or close it.
+- **Settings:** right-click to open settings. resize it, keep it on top of other windows, show or hide the side music bars, switch on the Glass mode or the CD jacket, always show the Japanese titles, or close it.
 
 Everything it saves stays in its folder:
 
@@ -89,19 +89,36 @@ node scripts/scrape.mjs
 
 Then run start.bat or widget.bat to download the new songs and jackets.
 
+### Lyrics
+
+`data/lyrics.json` holds the lyrics and when each line is sung. You can edit it by hand: `t` and `e` are a line's start and end, in seconds of the audio file. Picking a song from Radio's list reads the file again.
+
+To make checking easier, switch on **Debug** (at the bottom of Stats, or in the widget's right-click menu). Radio then shows the song's ID and the time in the audio file, and lets you jump to doubtful lines, reload the file, and tag each song **Check lyrics**, **Verified** or **Flagged**. The release exe has no debug mode.
+
+To get and time the lyrics of new songs (downloads from the wikis, then listens to the songs on this PC; a graphics card helps a lot). The first two lines are needed once; the second fetches the speech model, about 3 GB:
+
+```
+python -m pip install faster-whisper torch
+python -c "from faster_whisper import download_model; download_model('large-v3')"
+python scripts/get-lyrics.py
+```
+
 ### What's in this folder
 
 | Path | What it is |
 | --- | --- |
 | `start.bat` | Starts the game in your browser |
 | `widget.bat` | Starts the desktop widget |
-| `index.html`, `app.js`, `style.css` | The game |
+| `index.html`, `app.js`, `lyrics.js`, `style.css` | The game |
 | `widget.html`, `widget.js`, `widget.css`, `widget.pyw` | The desktop widget |
 | `server.py` | The small local server both of them use |
 | `widget_app.py` | The entry point for the release exe |
 | `data/songs.json` | The song list |
+| `data/lyrics.json` | The lyrics, with their times |
+| `data/loanwords.json` | Katakana words and how they're written in English and Korean |
 | `assets/icons/` | Unit icons |
 | `assets/jacket/`, `assets/audio/` | Song jackets and songs (created when they download) |
 | `scripts/download.py` | Downloads the jackets and songs |
 | `scripts/build-exe.bat`, `scripts/icon.ico` | Build the release exe |
+| `scripts/get-lyrics.py`, `import-lyrics.py`, `time-lyrics.py` | Get the lyrics and work out when each line is sung |
 | `scripts/scrape.mjs` and the `*.json` / `translit.mjs` next to it | Rebuild the song list |

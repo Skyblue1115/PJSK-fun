@@ -144,8 +144,10 @@
       <p class="res-group" id="radioGroup"></p>
       <p class="res-dates" id="radioDates"></p>
       <div class="radio-seek-wrap">
-        <div class="seek" id="radioSeek"><div class="seek-knob" id="radioKnob"></div></div>
-        <div class="seek-times"><span id="radioCur">0:00</span><span id="radioDur">0:00</span></div>
+        <div class="seek" id="radioSeek"><div class="seek-fill" id="radioFill"></div><div class="seek-knob" id="radioKnob"></div></div>
+        <div class="seek-times"><span id="radioCur">0:00</span><span class="lyr-state" id="lyrState"></span><span id="radioDur">0:00</span></div>
+        <!-- debug (Stats, or the widget's right-click menu): the time in the audio file, as in data/lyrics.json -->
+        <div class="debug-row" id="debugRow" hidden><b id="debugId" data-i18n-title="debugId"></b><b id="debugTime" data-i18n-title="debugTime">0.00</b><select id="debugTag" hidden></select><span id="debugSaid" role="status"></span><button id="debugCheck" type="button" data-i18n="debugCheck" hidden>Next check</button><button id="debugFlag" type="button" data-i18n="debugFlag">Next flagged</button><button id="debugReload" type="button" data-i18n="debugReload">Reload lyrics</button></div>
       </div>
       <div class="radio-controls">
         <div class="radio-left">
@@ -171,6 +173,8 @@
         </div>
       </div>
       <p class="hint" id="radioHint"></p>
+      <!-- lyrics: the line before, now and next (lyrics.js); only when the card is tall enough -->
+      <div class="radio-lyrics" id="radioLyrics" hidden><div class="lyr-track" id="lyrTrack"></div></div>
       </div>
     </section>
     <!-- Radio: ^ folds it all up under the top bar; folded, the same button (now v) opens it again -->
@@ -267,7 +271,9 @@
       <div class="stat-line"><h3 data-i18n="modeDouble">Double</h3><div class="stat-nums" id="dblNums"></div></div>
       <div class="stat-line"><h3 data-i18n="modeFuse">Fuse</h3><div class="stat-nums" id="fuseNums"></div></div>
       <div class="stat-line"><h3 data-i18n="modeRadio">Radio</h3><div class="stat-nums" id="radioNums"></div></div>
+      <div class="stat-line" id="lyrStat"><h3 data-i18n="lyrics">Lyrics</h3><div class="stat-nums" id="lyrNums"></div></div>
       <button class="link-btn" id="resetStats" data-i18n="resetStats">Reset stats</button>
+      <button class="link-btn" id="debugBtn" type="button" aria-pressed="false"></button>
     </div>
   </div>
 

@@ -13,6 +13,7 @@ server.log, next to this file.
 Usage: python server.py [port] [--no-browser]
 """
 import http.server
+import json
 import os
 import select
 import socket
@@ -37,6 +38,7 @@ last_close = None
 last_bye = None
 last_activity = time.time()  # last request of any kind
 LOG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "server.log")
+LYRICS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "lyrics.json")  # every song's lyrics (scripts/time-lyrics.py)
 
 
 def log(msg):
@@ -53,7 +55,23 @@ def touch():
         last_activity = time.time()
 
 
+def lyrics_text(data):
+    """data/lyrics.json's layout, one lyric line per row (the same as write_all in scripts/import-lyrics.py)."""
+    js = lambda v: json.dumps(v, ensure_ascii=False)
+    rows = []
+    for song in sorted(data, key=int):
+        rest = "".join(f",\n  {js(k)}: {js(v)}" for k, v in data[song].items() if k != "lines")
+        rows.append(f'{js(song)}: {{\n  "lines": [\n   ' + ",\n   ".join(js(l) for l in data[song]["lines"]) + f"\n  ]{rest}\n }}")
+    return "{\n " + ",\n ".join(rows) + "\n}\n"
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
+    def end_headers(self):
+        # the app's own files: the browser asks each time if they changed, so it never mixes old and new ones
+        if self.path.split("?")[0].endswith(("/", ".html", ".js", ".css")):
+            self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
     def do_GET(self):
         touch()
         if self.path.startswith("/__live"):
@@ -108,7 +126,50 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.send_response(204)
             self.end_headers()
             return
+        if self.path.startswith("/__lyrics/") and self.path.endswith("/tag"):
+            return self._lyrics_tag(self.path[len("/__lyrics/"):-len("/tag")])
         self.send_error(405)
+
+    def _lyrics_tag(self, song):
+        """Radio's debug mode: tags that song's lyrics in data/lyrics.json: "verified" ("ok": true, and the
+        "check" marks go), "flagged" ("flag": true) or "check" (neither).
+        Only from the game's own page: other sites can't send JSON here, and their Origin differs."""
+        origin, size = self.headers.get("Origin", ""), int(self.headers.get("Content-Length") or 0)
+        if (not 0 < size < 100 or self.headers.get("Content-Type") != "application/json"
+                or origin.split("//")[-1] != self.headers.get("Host")):
+            self.close_connection = True
+            return self.send_error(400)
+        try:
+            tag = json.loads(self.rfile.read(size)).get("tag")
+        except (ValueError, AttributeError):
+            tag = None
+        if tag not in ("check", "verified", "flagged"):
+            return self.send_error(400)
+        try:
+            with lock:
+                with open(LYRICS, encoding="utf-8") as f:
+                    text = f.read()
+                data = json.loads(text)
+                if song not in data:
+                    return self.send_error(404)
+                data[song].pop("ok", None)
+                data[song].pop("flag", None)
+                if tag == "flagged":
+                    data[song]["flag"] = True
+                if tag == "verified":
+                    data[song]["ok"] = True
+                    for line in data[song]["lines"]:
+                        line.pop("check", None)
+                        for part in line["parts"]:
+                            part.pop("alt", None)  # what's shown is right, not the other wiki's reading
+                with open(LYRICS + ".part", "w", encoding="utf-8") as f:
+                    f.write(lyrics_text(data))
+                os.replace(LYRICS + ".part", LYRICS)
+        except (OSError, ValueError) as e:
+            log(f"lyrics not tagged: {e}")
+            return self.send_error(500)
+        self.send_response(204)
+        self.end_headers()
 
     def log_message(self, *args):  # keep the window quiet
         pass
